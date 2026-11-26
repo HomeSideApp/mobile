@@ -42,10 +42,6 @@ final class RecipeForm extends NativeComponent
     /** @var array<int, array{description: string}> */
     public array $steps = [];
 
-    public string $prompt = '';
-
-    public bool $generating = false;
-
     public bool $saving = false;
 
     public ?string $error = null;
@@ -61,7 +57,6 @@ final class RecipeForm extends NativeComponent
         (new LocaleService)->apply();
 
         $this->recipeId = $this->param('recipe');
-        $mode = $this->param('mode');
 
         if ($this->recipeId !== null && $this->recipeId !== '') {
             $this->loadRecipe();
@@ -78,13 +73,12 @@ final class RecipeForm extends NativeComponent
         if (is_string($draft) && $draft !== '') {
             $decoded = json_decode(base64_decode($draft), true);
             $this->applyDraft(is_array($decoded) ? $decoded : []);
-            $this->notice = __('app.recipes.from_import');
+
+            $this->notice = $this->param('source') === 'ai'
+                ? __('app.recipes.ai_filled')
+                : __('app.recipes.from_import');
 
             return;
-        }
-
-        if ($mode === 'ai') {
-            $this->notice = __('app.recipes.ai_hint');
         }
     }
 
@@ -172,6 +166,72 @@ final class RecipeForm extends NativeComponent
         }
     }
 
+    /**
+     * El alta manual avanza por cuatro pasos: básicos, ingredientes, pasos y
+     * foto. Editando, el guardado está disponible en todos los pasos, porque
+     * recorrer el asistente para cambiar un número no tiene sentido.
+     */
+    public const TOTAL_STEPS = 4;
+
+    public int $step = 1;
+
+    public function totalSteps(): int
+    {
+        return self::TOTAL_STEPS;
+    }
+
+    public function isFirstStep(): bool
+    {
+        return $this->step <= 1;
+    }
+
+    public function isLastStep(): bool
+    {
+        return $this->step >= self::TOTAL_STEPS;
+    }
+
+    public function isEditing(): bool
+    {
+        return $this->recipeId !== null && $this->recipeId !== '';
+    }
+
+    public function stepTitle(): string
+    {
+        return match ($this->step) {
+            1 => __('app.recipes.basics'),
+            2 => __('app.recipes.ingredients'),
+            3 => __('app.recipes.steps'),
+            default => __('app.recipes.photo'),
+        };
+    }
+
+    public function next(): void
+    {
+        if ($this->isLastStep()) {
+            return;
+        }
+
+        // Sin nombre no hay receta: se corta acá y no al final del asistente.
+        if ($this->step === 1 && trim($this->name) === '') {
+            $this->error = __('app.recipes.name_required');
+
+            return;
+        }
+
+        $this->error = '';
+        $this->step = min(self::TOTAL_STEPS, $this->step + 1);
+    }
+
+    /**
+     * Se llama `previous` y no `back`: `back()` es del framework (navegación) y
+     * sobrescribirlo da un fatal por incompatibilidad de firma.
+     */
+    public function previous(): void
+    {
+        $this->error = '';
+        $this->step = max(1, $this->step - 1);
+    }
+
     public function addIngredient(): void
     {
         $this->ingredients[] = ['name' => '', 'quantity' => '', 'unit' => ''];
@@ -203,34 +263,10 @@ final class RecipeForm extends NativeComponent
     }
 
     /**
-     * Pide una receta a la IA y rellena el formulario para revisarla.
+     * Crea la receta o guarda los cambios y abre la receta resultante.
+     *
+     * Sin id devuelto no hay pantalla a la que ir, así que se vuelve atrás.
      */
-    public function generate(): void
-    {
-        $prompt = trim($this->prompt);
-
-        if ($prompt === '' || $this->generating) {
-            return;
-        }
-
-        $this->generating = true;
-        $this->error = null;
-        $this->notice = null;
-
-        try {
-            $draft = (new RecipesService)->generate($prompt);
-        } catch (HomesideException $exception) {
-            $this->error = $exception->getMessage();
-            $this->generating = false;
-
-            return;
-        }
-
-        $this->applyDraft($draft);
-        $this->generating = false;
-        $this->notice = __('app.recipes.ai_filled');
-    }
-
     public function save(): void
     {
         if ($this->saving) {

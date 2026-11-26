@@ -132,11 +132,12 @@ final class Recipes extends NativeComponent
     }
 
     /**
-     * Abre el formulario con el prompt para que la IA lo complete ahí mismo.
+     * La generación abre su propia pantalla: el alta manual no menciona la IA
+     * y un fallo no deja al usuario mirando un formulario vacío.
      */
     public function generateWithAi(): void
     {
-        $this->navigate('/recipes/create', ['mode' => 'ai']);
+        $this->navigate('/recipes/generate');
     }
 
     public function import(): void
