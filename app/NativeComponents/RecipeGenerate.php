@@ -3,7 +3,6 @@
 namespace App\NativeComponents;
 
 use App\Exceptions\HomesideException;
-use App\Services\Homeside\AuthService;
 use App\Services\Homeside\RecipesService;
 use App\Services\Settings\LocaleService;
 use Illuminate\View\View;
@@ -28,12 +27,6 @@ final class RecipeGenerate extends NativeComponent
     public bool $generating = false;
 
     public string $error = '';
-
-    /**
-     * El servidor no manda la petición al proveedor porque todavía no hay
-     * permiso. No es un error: es una pregunta, y se responde acá mismo.
-     */
-    public bool $consentRequired = false;
 
     /** @var array<string, mixed>|null */
     public ?array $draft = null;
@@ -62,69 +55,19 @@ final class RecipeGenerate extends NativeComponent
             return;
         }
 
-        $this->runGeneration($prompt);
-    }
-
-    /**
-     * Permite que la generación use el proveedor de IA fuera del servidor y
-     * reintenta una vez.
-     *
-     * El permiso se guarda en el perfil, así que vale para los próximos y se
-     * puede revocar desde ahí. Nada se manda al proveedor antes de esto.
-     */
-    public function allowCloudAi(): void
-    {
-        if ($this->generating) {
-            return;
-        }
-
-        $prompt = trim($this->prompt);
-
-        if ($prompt === '') {
-            $this->consentRequired = false;
-            $this->error = __('app.recipes.prompt_required');
-
-            return;
-        }
-
-        try {
-            (new AuthService)->allowCloudAi(true);
-        } catch (HomesideException $exception) {
-            $this->error = $exception->getMessage();
-
-            return;
-        }
-
-        $this->consentRequired = false;
-
-        $this->runGeneration($prompt);
-    }
-
-    private function runGeneration(string $prompt): void
-    {
         $this->generating = true;
         $this->error = '';
         $this->draft = null;
 
         try {
-            // Cada llamada lleva su propia Idempotency-Key: reintentar después
-            // del permiso es una generación nueva, no un replay de la que falló.
             $this->draft = (new RecipesService)->generate($prompt);
         } catch (HomesideException $exception) {
-            $this->applyFailure($exception);
+            // Se queda en esta pantalla: el usuario no pierde lo que escribió y
+            // puede reintentar sin volver a tipear.
+            $this->error = $exception->getMessage();
         } finally {
             $this->generating = false;
         }
-    }
-
-    private function applyFailure(HomesideException $exception): void
-    {
-        // El servidor corta antes de mandar nada al proveedor, así que esto se
-        // resuelve con una pregunta y no con un mensaje de error rojo.
-        $this->consentRequired = $exception->serverCode === 'ai_consent_required';
-
-        // Los dos a la vez se contradicen: la tarjeta es la respuesta al fallo.
-        $this->error = $this->consentRequired ? '' : $exception->getMessage();
     }
 
     /**
@@ -134,7 +77,6 @@ final class RecipeGenerate extends NativeComponent
     {
         $this->draft = null;
         $this->error = '';
-        $this->consentRequired = false;
     }
 
     public function openForm(): void

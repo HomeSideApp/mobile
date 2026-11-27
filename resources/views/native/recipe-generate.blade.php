@@ -25,16 +25,6 @@
                 </native:column>
             @endif
 
-            @if ($consentRequired)
-                {{-- Nada salió del servidor: falta un permiso, no hay un error que mostrar. --}}
-                <native:column class="w-full gap-3 rounded-lg bg-theme-surface p-4">
-                    <native:text class="text-base font-semibold text-theme-on-surface">{{ __('app.recipes.consent_title') }}</native:text>
-                    <native:text class="text-sm text-theme-on-surface-variant">{{ __('app.recipes.consent_body') }}</native:text>
-                    <native:button :label="__('app.recipes.consent_allow')" class="w-full" :disabled="$generating" @press="allowCloudAi" />
-                    <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.recipes.consent_hint') }}</native:text>
-                </native:column>
-            @endif
-
             @if ($generating)
                 <native:row class="w-full items-center justify-center gap-2 py-6">
                     <native:activity-indicator />
@@ -42,7 +32,7 @@
                         {{ __('app.recipes.generating') }}
                     </native:text>
                 </native:row>
-            @elseif (! $consentRequired)
+            @else
                 <native:button
                     :label="__('app.recipes.generate_action')"
                     class="w-full"
