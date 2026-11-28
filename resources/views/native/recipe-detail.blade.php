@@ -58,7 +58,7 @@
                                 :label="__('app.recipes.send_to_list')"
                                 :value="$listValue"
                                 :options="$listOptions"
-                                @change="listValue = $event"
+                                @change="setListValue"
                             />
                             <native:button
                                 :label="__('app.recipes.add_to_list')"

@@ -227,6 +227,16 @@ final class RecipeDetail extends NativeComponent
         $this->listValue = $this->listOptions[0] ?? '';
     }
 
+    /**
+     * Un handler de vista sólo puede nombrar un método: el valor del select
+     * llega como argumento del evento. La forma `listValue = $event` no existe
+     * en el runtime y rompe en el dispositivo.
+     */
+    public function setListValue(?string $value = null): void
+    {
+        $this->listValue = (string) $value;
+    }
+
     public function toggleActions(): void
     {
         $this->actionsOpen = ! $this->actionsOpen;

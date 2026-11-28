@@ -59,7 +59,7 @@
                     :label="__('app.recipes.difficulty_label')"
                     :value="$difficulty"
                     :options="['easy', 'medium', 'hard', 'expert']"
-                    @change="difficulty = $event"
+                    @change="setDifficulty"
                 />
             @endif
 
@@ -82,7 +82,7 @@
                                     :placeholder="__('app.recipes.ingredient_name')"
                                     :value="$ingredient['name'] ?? ''"
                                     selection="0"
-                                    @change="ingredients.{{ $index }}.name = $event"
+                                    @change="setIngredientName({{ $index }})"
                                 />
                             </native:column>
                             <native:pressable class="rounded-lg bg-theme-surface-variant px-2 py-2" @press="removeIngredient({{ $index }})">
@@ -96,7 +96,7 @@
                                     keyboard="number"
                                     :value="$ingredient['quantity'] ?? ''"
                                     selection="0"
-                                    @change="ingredients.{{ $index }}.quantity = $event"
+                                    @change="setIngredientQuantity({{ $index }})"
                                 />
                             </native:column>
                             <native:column class="flex-1">
@@ -104,7 +104,7 @@
                                     :placeholder="__('app.recipes.unit')"
                                     :value="$ingredient['unit'] ?? ''"
                                     selection="0"
-                                    @change="ingredients.{{ $index }}.unit = $event"
+                                    @change="setIngredientUnit({{ $index }})"
                                 />
                             </native:column>
                         </native:row>
@@ -142,7 +142,7 @@
                             selection="0"
                             multiline="true"
                             max-lines="6"
-                            @change="steps.{{ $index }}.description = $event"
+                            @change="setStepDescription({{ $index }})"
                         />
                     </native:column>
                 @endforeach

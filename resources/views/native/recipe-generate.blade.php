@@ -8,8 +8,7 @@
 
             <native:outlined-text-input
                 :placeholder="__('app.recipes.generate_placeholder')"
-                :value="$prompt"
-                @change="prompt = $event"
+                native:model.debounce.300ms="prompt"
                 submit-label="send"
                 multiline="true"
                 max-lines="4"
@@ -70,7 +69,7 @@
                 :label="__('app.common.cancel')"
                 variant="secondary"
                 class="w-full"
-                @press="close"
+                @press="cancel"
             />
         </native:column>
     </native:scroll-view>

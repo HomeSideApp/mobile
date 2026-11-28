@@ -1114,6 +1114,15 @@ final class ListDetail extends NativeComponent
         $this->renaming = false;
     }
 
+    /**
+     * Handlers de vista: el valor llega como argumento del evento. La forma
+     * `renameDraft = $event` no existe en el runtime y rompe en el dispositivo.
+     */
+    public function setRenameDraft(?string $value = null): void
+    {
+        $this->renameDraft = (string) $value;
+    }
+
     public function rename(): void
     {
         if ($this->listId === null || trim($this->renameDraft) === '') {

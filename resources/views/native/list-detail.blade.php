@@ -41,7 +41,7 @@
                             <native:outlined-text-input
                                 :label="__('app.list_detail.rename')"
                                 :value="$renameDraft"
-                                @change="renameDraft = $event"
+                                @change="setRenameDraft"
                                 @submit="rename"
                             />
                             <native:row class="w-full gap-2">
