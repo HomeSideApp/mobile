@@ -101,12 +101,31 @@ class RecipeAiFormTest extends TestCase
         $this->assertNotSame('', (string) $component->get('error'));
     }
 
+    public function test_cancel_leaves_the_generator_without_generating(): void
+    {
+        $this->connect();
+        $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
+
+        $component = Native::visit('/recipes/generate', platform: 'android');
+
+        $component->call('cancel');
+
+        $component->assertNavigatedTo('/recipes');
+
+        $generations = array_filter(
+            Http::recorded()->all(),
+            static fn (array $pair): bool => str_contains($pair[0]->url(), '/ai-generate'),
+        );
+
+        $this->assertSame([], array_values($generations), 'Cancelar no puede pedir una receta.');
+    }
+
     public function test_the_form_fills_from_the_draft_and_renders_ingredients(): void
     {
         $this->connect();
         $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
 
-        $component = Native::test(RecipeForm::class, [
+        $component = Native::visit('/recipes/create', [
             'draft' => base64_encode((string) json_encode($this->draft())),
             'source' => 'ai',
         ], platform: 'android');
@@ -127,7 +146,7 @@ class RecipeAiFormTest extends TestCase
         $this->connect();
         $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
 
-        $component = Native::test(RecipeForm::class, [
+        $component = Native::visit('/recipes/create', [
             'draft' => base64_encode((string) json_encode($this->draft())),
             'source' => 'ai',
         ], platform: 'android');

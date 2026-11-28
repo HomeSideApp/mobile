@@ -67,14 +67,17 @@ final class RecipeForm extends NativeComponent
         $this->ingredients = [['name' => '', 'quantity' => '', 'unit' => '']];
         $this->steps = [['description' => '']];
 
-        // Desde el importador llega un borrador ya normalizado por el servidor.
-        $draft = $this->param('draft');
+        // Desde el importador o el generador llega un borrador ya normalizado,
+        // pasado por `navigate()`: eso es navigation data, no un parámetro de
+        // ruta (`param()`). Leerlo con `param()` deja el formulario vacío en el
+        // dispositivo aunque el test lo vea lleno.
+        $draft = $this->data('draft');
 
         if (is_string($draft) && $draft !== '') {
             $decoded = json_decode(base64_decode($draft), true);
             $this->applyDraft(is_array($decoded) ? $decoded : []);
 
-            $this->notice = $this->param('source') === 'ai'
+            $this->notice = $this->data('source') === 'ai'
                 ? __('app.recipes.ai_filled')
                 : __('app.recipes.from_import');
 
@@ -235,6 +238,50 @@ final class RecipeForm extends NativeComponent
     public function addIngredient(): void
     {
         $this->ingredients[] = ['name' => '', 'quantity' => '', 'unit' => ''];
+    }
+
+    /**
+     * Los handlers de vista sólo admiten método, `$prop = <literal>` o
+     * `$prop = !$prop`: no existe `$prop = $event`, y el camino anidado
+     * (`ingredients.0.name = $event`) revienta en el dispositivo. Por eso cada
+     * campo tiene su método y el valor llega como último argumento del evento.
+     */
+    public function setDifficulty(?string $value = null): void
+    {
+        $this->difficulty = (string) $value;
+    }
+
+    public function setIngredientName(int $index, ?string $value = null): void
+    {
+        $this->setIngredientField($index, 'name', $value);
+    }
+
+    public function setIngredientQuantity(int $index, ?string $value = null): void
+    {
+        $this->setIngredientField($index, 'quantity', $value);
+    }
+
+    public function setIngredientUnit(int $index, ?string $value = null): void
+    {
+        $this->setIngredientField($index, 'unit', $value);
+    }
+
+    public function setStepDescription(int $index, ?string $value = null): void
+    {
+        if (! array_key_exists($index, $this->steps)) {
+            return;
+        }
+
+        $this->steps[$index]['description'] = (string) $value;
+    }
+
+    private function setIngredientField(int $index, string $field, ?string $value): void
+    {
+        if (! array_key_exists($index, $this->ingredients)) {
+            return;
+        }
+
+        $this->ingredients[$index][$field] = (string) $value;
     }
 
     public function removeIngredient(int $index): void
