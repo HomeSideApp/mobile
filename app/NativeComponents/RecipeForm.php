@@ -6,7 +6,9 @@ use App\Exceptions\HomesideException;
 use App\Services\Homeside\RecipesService;
 use App\Services\Media\GalleryPicker;
 use App\Services\Media\RecipeImageCache;
+use App\Services\Recipes\CooklangRuns;
 use App\Services\Settings\LocaleService;
+use HomeSide\Cooklang\CooklangParser;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -41,6 +43,28 @@ final class RecipeForm extends NativeComponent
 
     /** @var array<int, array{description: string}> */
     public array $steps = [];
+
+    /**
+     * Paso que se está mirando en modo lectura, y posición del cursor dentro de
+     * él. La barra de inserción escribe donde está el cursor, igual que la web:
+     * sin la posición, lo único honesto sería agregar al final.
+     */
+    /** @var array<int, bool> */
+    public array $previewSteps = [];
+
+    public ?int $caretStep = null;
+
+    public int $caretStart = 0;
+
+    public int $caretEnd = 0;
+
+    /** Vacío, `ingredient`, `cookware` o `timer`: qué está eligiendo la barra. */
+    public string $insertKind = '';
+
+    public string $insertSearch = '';
+
+    /** @var list<array{label: string, argument: string}> */
+    public array $insertOptionList = [];
 
     public bool $saving = false;
 
@@ -273,6 +297,204 @@ final class RecipeForm extends NativeComponent
         }
 
         $this->steps[$index]['description'] = (string) $value;
+    }
+
+    /**
+     * Tramos del paso para la vista previa: el mismo parser que usan el
+     * detalle y el modo cocina, así lo que se revisa acá es lo que se va a leer.
+     *
+     * @return list<array{kind: string, text: string, class: string}>
+     */
+    public function stepRuns(int $index): array
+    {
+        return (new CooklangRuns)->forStep((string) ($this->steps[$index]['description'] ?? ''));
+    }
+
+    public function toggleStepPreview(int $index): void
+    {
+        $this->previewSteps[$index] = ! ($this->previewSteps[$index] ?? false);
+    }
+
+    /**
+     * El evento de selección llega como (texto, inicio, fin), en puntos de
+     * código sobre el texto del campo.
+     */
+    public function trackSelection(int $index, ?string $text = null, ?int $start = null, ?int $end = null): void
+    {
+        if (! array_key_exists($index, $this->steps)) {
+            return;
+        }
+
+        $this->caretStep = $index;
+        $this->caretStart = $start ?? 0;
+        $this->caretEnd = $end ?? $this->caretStart;
+    }
+
+    public function openInsert(string $kind): void
+    {
+        if (! in_array($kind, ['ingredient', 'cookware', 'timer'], true)) {
+            return;
+        }
+
+        $this->insertKind = $this->insertKind === $kind ? '' : $kind;
+        $this->insertSearch = '';
+        $this->refreshInsertOptions();
+    }
+
+    public function closeInsert(): void
+    {
+        $this->insertKind = '';
+        $this->insertSearch = '';
+        $this->insertOptionList = [];
+    }
+
+    public function setInsertSearch(?string $value = null): void
+    {
+        $this->insertSearch = (string) $value;
+        $this->refreshInsertOptions();
+    }
+
+    /**
+     * Opciones de la barra para el tipo abierto: los ingredientes de la receta
+     * y los utensilios que ya aparecen en los pasos. Un utensilio que el usuario
+     * todavía no nombró no se puede ofrecer, pero se escribe a mano.
+     *
+     * El `argument` viaja ya resuelto porque el filtrado por búsqueda reindexa la
+     * lista: usar la posición de la lista visible insertaría el ingrediente
+     * equivocado.
+     *
+     * @return list<array{label: string, argument: string}>
+     */
+    private function refreshInsertOptions(): void
+    {
+        $options = [];
+
+        foreach ($this->ingredients as $index => $ingredient) {
+            $name = trim((string) ($ingredient['name'] ?? ''));
+
+            if ($name !== '' && $this->insertKind === 'ingredient') {
+                $options[] = ['label' => $name, 'argument' => (string) $index];
+            }
+        }
+
+        if ($this->insertKind === 'cookware') {
+            foreach ($this->usedCookware() as $name) {
+                $options[] = ['label' => $name, 'argument' => $name];
+            }
+        }
+
+        $needle = mb_strtolower(trim($this->insertSearch));
+
+        if ($needle !== '') {
+            $options = array_values(array_filter(
+                $options,
+                static fn (array $option): bool => str_contains(mb_strtolower($option['label']), $needle),
+            ));
+        }
+
+        $this->insertOptionList = $options;
+    }
+
+    public function insertOption(string $kind, string $argument): void
+    {
+        if ($kind === 'ingredient') {
+            $this->insertIngredient((int) $argument);
+
+            return;
+        }
+
+        if ($kind === 'cookware') {
+            $this->insertCookware($argument);
+        }
+    }
+
+    public function insertIngredient(int $index): void
+    {
+        $ingredient = $this->ingredients[$index] ?? null;
+
+        if (! is_array($ingredient)) {
+            return;
+        }
+
+        $name = $this->sanitize((string) ($ingredient['name'] ?? ''));
+
+        if ($name === '') {
+            return;
+        }
+
+        $quantity = trim((string) ($ingredient['quantity'] ?? ''));
+        $unit = $this->sanitize((string) ($ingredient['unit'] ?? ''));
+        $amount = $quantity === '' ? '' : $quantity.($unit !== '' ? '%'.$unit : '');
+
+        $this->insertMarkup('@'.$name.'{'.$amount.'}');
+    }
+
+    public function insertCookware(string $name): void
+    {
+        $clean = $this->sanitize($name);
+
+        if ($clean === '') {
+            return;
+        }
+
+        $this->insertMarkup('#'.$clean.'{}');
+    }
+
+    public function insertTimer(): void
+    {
+        $this->insertMarkup('~{5%minutos}');
+    }
+
+    /**
+     * Escribe en la posición del cursor y deja el cursor después de lo escrito.
+     * Sin paso enfocado se agrega al final del primero: es el único lugar que no
+     * inventa una posición.
+     */
+    private function insertMarkup(string $markup): void
+    {
+        $index = $this->caretStep ?? 0;
+
+        if (! array_key_exists($index, $this->steps)) {
+            return;
+        }
+
+        $description = (string) ($this->steps[$index]['description'] ?? '');
+        $start = $this->caretStep === null ? mb_strlen($description) : min($this->caretStart, mb_strlen($description));
+        $insert = $start > 0 && ! str_ends_with(mb_substr($description, 0, $start), ' ') ? ' '.$markup : $markup;
+
+        $this->steps[$index]['description'] = mb_substr($description, 0, $start)
+            .$insert
+            .mb_substr($description, $start);
+
+        $this->caretStep = $index;
+        $this->caretStart = $this->caretEnd = $start + mb_strlen($insert);
+        $this->insertKind = '';
+        $this->insertSearch = '';
+        $this->insertOptionList = [];
+    }
+
+    /**
+     * Un nombre con `@`, `#`, `~`, `{` o `}` rompe el marcado que estamos
+     * escribiendo: se limpian en vez de producir un paso ilegible.
+     */
+    private function sanitize(string $name): string
+    {
+        return trim(str_replace(['@', '#', '~', '{', '}'], '', $name));
+    }
+
+    /** @return list<string> */
+    private function usedCookware(): array
+    {
+        $names = [];
+        $parser = new CooklangParser;
+
+        foreach ($this->steps as $step) {
+            foreach ($parser->parseCookware((string) ($step['description'] ?? '')) as $cookware) {
+                $names[$cookware['name']] = true;
+            }
+        }
+
+        return array_keys($names);
     }
 
     private function setIngredientField(int $index, string $field, ?string $value): void

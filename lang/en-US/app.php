@@ -154,6 +154,15 @@ return [
     ],
 
     'recipes' => [
+        'preview' => 'Preview',
+        'edit_step' => 'Edit',
+        'insert_into_step' => 'Insert into step :step',
+        'insert_ingredient' => 'Ingredient',
+        'insert_cookware' => 'Cookware',
+        'insert_timer' => 'Timer',
+        'insert_timer_hint' => 'A timer is written as `~name{duration}`. It goes in at the cursor so you can edit it.',
+        'insert_timer_five' => 'Add 5 minutes',
+        'insert_search' => 'Search',
         'title' => 'Recipes',
         'needs_login' => 'You need to sign in',
         'new' => 'New',

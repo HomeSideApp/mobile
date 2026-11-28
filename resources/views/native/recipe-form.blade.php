@@ -131,21 +131,69 @@
                             </native:column>
                             <native:text class="flex-1 text-xs font-semibold uppercase text-theme-on-surface-variant">
                                 {{ __('app.recipes.step') }}
-                            </native:text>
+</native:text>
+                            <native:pressable class="rounded-lg bg-theme-surface-variant px-3 py-2" @press="toggleStepPreview({{ $index }})">
+                                <native:text class="text-xs font-semibold text-theme-primary">{{ ($previewSteps[$index] ?? false) ? __('app.recipes.edit_step') : __('app.recipes.preview') }}</native:text>
+                            </native:pressable>
                             <native:pressable class="rounded-lg bg-theme-surface-variant px-2 py-2" @press="removeStep({{ $index }})">
                                 <native:icon ios="minus.circle" android="remove_circle" :size="18" class="text-theme-destructive" />
                             </native:pressable>
                         </native:row>
-                        <native:outlined-text-input
-                            :placeholder="__('app.recipes.step_placeholder')"
-                            :value="$step['description'] ?? ''"
-                            selection="0"
-                            multiline="true"
-                            max-lines="6"
-                            @change="setStepDescription({{ $index }})"
-                        />
+                        @if ($previewSteps[$index] ?? false)
+                            {{-- Vista previa: lo que se lee, con el mismo parser que el detalle y el modo cocina. --}}
+                            <native:text class="text-base text-theme-on-surface">
+                                @foreach ($this->stepRuns($index) as $run)@if ($run['kind'] === 'text'){{ $run['text'] }}@else<native:text class="{{ $run['class'] }}">{{ $run['text'] }}</native:text>@endif
+                                @endforeach
+                            </native:text>
+                        @else
+                            <native:outlined-text-input
+                                :placeholder="__('app.recipes.step_placeholder')"
+                                :value="$step['description'] ?? ''"
+                                selection="0"
+                                multiline="true"
+                                max-lines="6"
+                                @change="setStepDescription({{ $index }})"
+                                @selectionChange="trackSelection({{ $index }})"
+                            />
+                        @endif
                     </native:column>
                 @endforeach
+
+                {{-- Barra de inserción: escribe en el paso enfocado, donde está el cursor. --}}
+                @if ($caretStep !== null)
+                    <native:column class="w-full gap-2 rounded-lg bg-theme-surface-variant p-3">
+                        <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">
+                            {{ __('app.recipes.insert_into_step', ['step' => $caretStep + 1]) }}
+                        </native:text>
+                        <native:row class="w-full gap-2">
+                            <native:button :label="__('app.recipes.insert_ingredient')" variant="secondary" class="flex-1" @press="openInsert('ingredient')" />
+                            <native:button :label="__('app.recipes.insert_cookware')" variant="secondary" class="flex-1" @press="openInsert('cookware')" />
+                            <native:button :label="__('app.recipes.insert_timer')" variant="secondary" class="flex-1" @press="openInsert('timer')" />
+                        </native:row>
+
+                        @if ($insertKind === 'timer')
+                            <native:column class="w-full gap-2">
+                                <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.recipes.insert_timer_hint') }}</native:text>
+                                <native:row class="w-full gap-2">
+                                    <native:button :label="__('app.recipes.insert_timer_five')" class="flex-1" @press="insertTimer" />
+                                    <native:button :label="__('app.common.cancel')" variant="secondary" class="flex-1" @press="closeInsert" />
+                                </native:row>
+                            </native:column>
+                        @elseif ($insertKind !== '')
+                            <native:outlined-text-input
+                                :placeholder="__('app.recipes.insert_search')"
+                                :value="$insertSearch"
+                                @change="setInsertSearch"
+                            />
+                            @foreach ($insertOptionList as $option)
+                                <native:pressable class="w-full rounded-lg bg-theme-surface px-3 py-2" @press="insertOption({{ json_encode($insertKind) }}, {{ json_encode($option['argument']) }})">
+                                    <native:text class="text-sm text-theme-on-surface">{{ $option['label'] }}</native:text>
+                                </native:pressable>
+                            @endforeach
+                            <native:button :label="__('app.common.cancel')" variant="secondary" class="w-full" @press="closeInsert" />
+                        @endif
+                    </native:column>
+                @endif
             @endif
 
             @if ($step === 4)

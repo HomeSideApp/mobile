@@ -156,6 +156,15 @@ return [
     ],
 
     'recipes' => [
+        'preview' => 'Ver',
+        'edit_step' => 'Editar',
+        'insert_into_step' => 'Insertar en el paso :step',
+        'insert_ingredient' => 'Ingrediente',
+        'insert_cookware' => 'Utensilio',
+        'insert_timer' => 'Tiempo',
+        'insert_timer_hint' => 'El tiempo se escribe como `~nombre{duración}`. Entra en el cursor para que lo ajustes.',
+        'insert_timer_five' => 'Agregar 5 minutos',
+        'insert_search' => 'Buscar',
         'title' => 'Recetas',
         'needs_login' => 'Necesitás iniciar sesión',
         'new' => 'Nueva',

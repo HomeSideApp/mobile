@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\NativeComponents\RecipeForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Native\Mobile\Testing\Native;
+use Native\Mobile\Testing\TestableComponent;
 use Tests\Concerns\InteractsWithHomeside;
 use Tests\TestCase;
 
@@ -39,7 +39,7 @@ class RecipeFormFieldsTest extends TestCase
         ];
     }
 
-    private function form(): \Native\Mobile\Testing\TestableComponent
+    private function form(): TestableComponent
     {
         $this->connect();
         $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
@@ -93,6 +93,94 @@ class RecipeFormFieldsTest extends TestCase
         $form->call('setDifficulty', 'hard');
 
         $this->assertSame('hard', $form->get('difficulty'));
+    }
+
+    public function test_typing_in_a_step_records_where_the_caret_is(): void
+    {
+        $form = $this->form();
+        $form->set('step', 3);
+
+        $form->call('trackSelection', 0, 'Pochar la cebolla', 7, 7);
+
+        $this->assertSame(0, $form->get('caretStep'));
+        $this->assertSame(7, $form->get('caretStart'));
+    }
+
+    public function test_the_preview_shows_the_step_as_prose(): void
+    {
+        $form = $this->form();
+
+        $form->call('setStepDescription', 0, 'Pochar @cebolla{1%unidad} en la #sartén');
+        $form->set('step', 3);
+        $form->call('toggleStepPreview', 0);
+
+        $this->assertTrue($form->get('previewSteps')[0]);
+        $form->assertSee('cebolla 1 unidad');
+        $form->assertSee('sartén');
+
+        $runs = $form->call('stepRuns', 0)->get('steps')[0]['description'];
+        $this->assertSame('Pochar @cebolla{1%unidad} en la #sartén', $runs);
+
+        $form->call('toggleStepPreview', 0);
+        $this->assertFalse($form->get('previewSteps')[0]);
+    }
+
+    public function test_an_ingredient_is_inserted_at_the_caret(): void
+    {
+        $form = $this->form();
+
+        $form->call('setStepDescription', 0, 'Pochar la cebolla y servir');
+        $form->call('trackSelection', 0, 'Pochar la cebolla y servir', 17, 17);
+        $form->call('insertIngredient', 1);
+
+        $this->assertSame(
+            'Pochar la cebolla @cebolla{1%unidad} y servir',
+            $form->get('steps')[0]['description'],
+        );
+
+        // El cursor queda después de lo insertado, listo para seguir escribiendo.
+        $this->assertSame(17 + mb_strlen(' @cebolla{1%unidad}'), $form->get('caretStart'));
+    }
+
+    public function test_cookware_and_timer_markup_are_written_as_the_runtime_reads_them(): void
+    {
+        $form = $this->form();
+
+        $form->call('setStepDescription', 0, 'Calentar todo');
+        $form->call('trackSelection', 0, 'Calentar todo', 13, 13);
+        $form->call('insertCookware', 'sartén grande');
+        $form->call('insertTimer');
+
+        $this->assertSame(
+            'Calentar todo #sartén grande{} ~{5%minutos}',
+            $form->get('steps')[0]['description'],
+        );
+    }
+
+    public function test_the_picker_keeps_the_right_ingredient_after_filtering(): void
+    {
+        $form = $this->form();
+
+        $form->call('openInsert', 'ingredient');
+        $form->call('setInsertSearch', 'ceb');
+
+        $options = $form->get('insertOptionList');
+
+        $this->assertCount(1, $options);
+        $this->assertSame('cebolla', $options[0]['label']);
+        // El argumento es el índice real, no la posición en la lista filtrada.
+        $this->assertSame('1', $options[0]['argument']);
+    }
+
+    public function test_a_name_with_markup_characters_cannot_break_the_step(): void
+    {
+        $form = $this->form();
+
+        $form->call('setStepDescription', 0, 'Paso');
+        $form->call('trackSelection', 0, 'Paso', 4, 4);
+        $form->call('insertCookware', 'sartén@#~{}');
+
+        $this->assertSame('Paso #sartén{}', $form->get('steps')[0]['description']);
     }
 
     public function test_no_native_view_uses_the_event_assignment_the_runtime_rejects(): void
