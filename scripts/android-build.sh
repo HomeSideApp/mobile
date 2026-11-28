@@ -13,6 +13,10 @@
 #
 # Uso: scripts/android-build.sh [android|ios] [udid] [flags de native:run]
 #
+# `memory_limit` sube a propósito: el paso "Creating bundle archive" comprime
+# el árbol entero y con el default de CLI (128M) revienta a mitad del empaquetado
+# (FatalError en PreparesBuild.php), sin llegar nunca a Gradle.
+#
 set -euo pipefail
 
 cd /app
@@ -64,4 +68,4 @@ XML
     fi
 fi
 
-exec php artisan native:run "$@"
+exec php -d memory_limit=-1 artisan native:run "$@"
