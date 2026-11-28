@@ -5,6 +5,7 @@ namespace App\NativeComponents;
 use App\Exceptions\HomesideException;
 use App\Services\Homeside\RecipesService;
 use App\Services\Media\RecipeImageCache;
+use App\Services\Recipes\CooklangRuns;
 use App\Services\Settings\LocaleService;
 use Illuminate\View\View;
 use Native\Mobile\Attributes\Poll;
@@ -94,10 +95,13 @@ final class RecipeCook extends NativeComponent
                 ];
             }
 
+            $description = is_string($step['description'] ?? null) ? $step['description'] : '';
+
             return [
                 'id' => $id,
                 'number' => $index + 1,
-                'description' => is_string($step['description'] ?? null) ? $step['description'] : '',
+                'description' => $description,
+                'runs' => (new CooklangRuns)->forStep($description),
                 'image_url' => $id !== '' ? $images->step((string) $this->recipeId, $id, $version) : null,
                 'timers' => $timers,
             ];

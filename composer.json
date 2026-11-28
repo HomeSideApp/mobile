@@ -3,7 +3,10 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.5",
@@ -13,7 +16,8 @@
         "nativephp/mobile": "^4.7",
         "nativephp/mobile-camera": "^1.1",
         "nativephp/mobile-share": "^1.1",
-        "nativephp/mobile-ui": "^0.10"
+        "nativephp/mobile-ui": "^0.10",
+        "homeside/cooklang": "dev-develop"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -88,9 +92,21 @@
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
-    "repositories": [{
-        "name": "apk-updater",
-        "type": "git",
-        "url": "https://github.com/HomeSideApp/NativePHP-APK-Updater.git"
-    }]
+    "repositories": [
+        {
+            "name": "apk-updater",
+            "type": "git",
+            "url": "https://github.com/HomeSideApp/NativePHP-APK-Updater.git"
+        },
+        {
+            "type": "path",
+            "url": "/packages/cooklang",
+            "options": {
+                "symlink": false,
+                "versions": {
+                    "homeside/cooklang": "dev-develop"
+                }
+            }
+        }
+    ]
 }

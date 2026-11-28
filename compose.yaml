@@ -15,6 +15,7 @@ services:
     command: ["sleep", "infinity"]
     volumes:
       - .:/app
+      - ../cooklang:/packages/cooklang
       - composer-cache:/home/dev/.composer
       - gradle-cache:/home/dev/.gradle
       # El SDK vive en un volumen: el primer build instala NDK/CMake/platform 36

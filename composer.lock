@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5a202e90a989014dced79943cea7491e",
+    "content-hash": "b93cf7c6b2d4addb42f6348462a2e57a",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1372,6 +1372,64 @@
                 "updater"
             ],
             "time": "2026-11-19T21:54:09+00:00"
+        },
+        {
+            "name": "homeside/cooklang",
+            "version": "dev-develop",
+            "dist": {
+                "type": "path",
+                "url": "/packages/cooklang",
+                "reference": "26e55bfa9374d3acc68bfbc061b28dad370bb98b"
+            },
+            "require": {
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.27",
+                "phpstan/phpstan": "^2.0",
+                "phpunit/phpunit": "^11.5|^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "HomeSide\\Cooklang\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "HomeSide\\Cooklang\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "stan": [
+                    "phpstan analyse --memory-limit=1G"
+                ],
+                "lint": [
+                    "pint --test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "HomeSide"
+                }
+            ],
+            "description": "Cooklang parsing and serialization for recipes: ingredients, cookware, timers and recipe references, as ordered segments with offsets.",
+            "keywords": [
+                "cooklang",
+                "ingredients",
+                "parser",
+                "recipes"
+            ],
+            "transport-options": {
+                "symlink": false,
+                "relative": false
+            }
         },
         {
             "name": "laravel/framework",
@@ -9646,7 +9704,8 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "homeside/apk-updater": 20
+        "homeside/apk-updater": 20,
+        "homeside/cooklang": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

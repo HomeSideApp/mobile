@@ -120,7 +120,8 @@
                                     <native:text class="text-xs font-bold text-theme-on-primary">{{ $step['number'] }}</native:text>
                                 </native:column>
                                 <native:text class="flex-1 text-xs text-theme-on-surface-variant">
-                                    {{ $step['description'] }}
+                                    @foreach ($step['runs'] as $run)@if ($run['kind'] === 'text'){{ $run['text'] }}@else<native:text class="{{ $run['class'] }}">{{ $run['text'] }}</native:text>@endif
+                                    @endforeach
                                 </native:text>
                             </native:row>
                             @if ($step['image_url'] !== null)

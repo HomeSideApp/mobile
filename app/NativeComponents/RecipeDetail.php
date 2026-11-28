@@ -7,6 +7,7 @@ use App\Services\Homeside\HouseholdsService;
 use App\Services\Homeside\ListsService;
 use App\Services\Homeside\RecipesService;
 use App\Services\Media\RecipeImageCache;
+use App\Services\Recipes\CooklangRuns;
 use App\Services\Settings\LocaleService;
 use Illuminate\View\View;
 use Native\Mobile\Edge\NativeComponent;
@@ -185,10 +186,13 @@ final class RecipeDetail extends NativeComponent
         return array_values(array_map(function (array $step, int $index) use ($images, $version): array {
             $id = (string) ($step['id'] ?? '');
 
+            $description = is_string($step['description'] ?? null) ? $step['description'] : '';
+
             return [
                 'id' => $id,
                 'number' => $index + 1,
-                'description' => is_string($step['description'] ?? null) ? $step['description'] : '',
+                'description' => $description,
+                'runs' => (new CooklangRuns)->forStep($description),
                 'image_url' => $id !== '' ? $images->step((string) $this->recipeId, $id, $version) : null,
                 'timers' => is_array($step['timers'] ?? null) ? $step['timers'] : [],
             ];

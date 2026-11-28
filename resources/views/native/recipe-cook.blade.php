@@ -19,7 +19,10 @@
                 </native:row>
 
                 <native:column class="w-full gap-3 rounded-lg bg-theme-surface p-4">
-                    <native:text class="text-base text-theme-on-surface">{{ $steps[$index]['description'] }}</native:text>
+                    <native:text class="text-base text-theme-on-surface">
+                        @foreach ($steps[$index]['runs'] as $run)@if ($run['kind'] === 'text'){{ $run['text'] }}@else<native:text class="{{ $run['class'] }}">{{ $run['text'] }}</native:text>@endif
+                        @endforeach
+                    </native:text>
 
                     @if ($steps[$index]['image_url'] !== null)
                         <native:image :src="$steps[$index]['image_url']" class="w-full" :height="180" fit="cover" />
