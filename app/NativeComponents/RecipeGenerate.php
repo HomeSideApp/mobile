@@ -73,6 +73,15 @@ final class RecipeGenerate extends NativeComponent
     /**
      * Descarta el resultado para pedir otra receta, conservando la petición.
      */
+    /**
+     * Volver sin generar. Sin este método, `@press="close"` no existe en el
+     * runtime y el botón revienta en el dispositivo con InvalidHandlerException.
+     */
+    public function cancel(): void
+    {
+        $this->navigate('/recipes');
+    }
+
     public function regenerate(): void
     {
         $this->draft = null;
