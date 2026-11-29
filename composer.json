@@ -17,7 +17,7 @@
         "nativephp/mobile-camera": "^1.1",
         "nativephp/mobile-share": "^1.1",
         "nativephp/mobile-ui": "^0.10",
-        "homeside/cooklang": "dev-develop"
+        "homeside/recipe-formats": "dev-develop"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -100,11 +100,11 @@
         },
         {
             "type": "path",
-            "url": "/packages/cooklang",
+            "url": "/packages/recipe-formats",
             "options": {
                 "symlink": false,
                 "versions": {
-                    "homeside/cooklang": "dev-develop"
+                    "homeside/recipe-formats": "dev-develop"
                 }
             }
         }

@@ -8,7 +8,7 @@ use App\Services\Media\GalleryPicker;
 use App\Services\Media\RecipeImageCache;
 use App\Services\Recipes\CooklangRuns;
 use App\Services\Settings\LocaleService;
-use HomeSide\Cooklang\CooklangParser;
+use HomeSide\RecipeFormats\Cooklang\Parser;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -486,7 +486,7 @@ final class RecipeForm extends NativeComponent
     private function usedCookware(): array
     {
         $names = [];
-        $parser = new CooklangParser;
+        $parser = new Parser;
 
         foreach ($this->steps as $step) {
             foreach ($parser->parseCookware((string) ($step['description'] ?? '')) as $cookware) {

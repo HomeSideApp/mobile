@@ -2,7 +2,7 @@
 
 namespace App\Services\Recipes;
 
-use HomeSide\Cooklang\CooklangParser;
+use HomeSide\RecipeFormats\Cooklang\Parser;
 
 /**
  * Convierte el texto Cooklang de un paso en tramos listos para pintar.
@@ -24,7 +24,7 @@ final class CooklangRuns
         'recipe' => 'font-semibold text-theme-primary underline',
     ];
 
-    public function __construct(private readonly CooklangParser $parser = new CooklangParser) {}
+    public function __construct(private readonly Parser $parser = new Parser) {}
 
     /**
      * @return list<array{kind: string, text: string, class: string}>

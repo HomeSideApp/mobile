@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b93cf7c6b2d4addb42f6348462a2e57a",
+    "content-hash": "203103e5f53853a326206d34dc8fd640",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1374,12 +1374,12 @@
             "time": "2026-11-19T21:54:09+00:00"
         },
         {
-            "name": "homeside/cooklang",
+            "name": "homeside/recipe-formats",
             "version": "dev-develop",
             "dist": {
                 "type": "path",
-                "url": "/packages/cooklang",
-                "reference": "26e55bfa9374d3acc68bfbc061b28dad370bb98b"
+                "url": "/packages/recipe-formats",
+                "reference": "9a63456604e77d64944a07fc45d5f9d86016ab3e"
             },
             "require": {
                 "php": "^8.3"
@@ -1392,12 +1392,12 @@
             "type": "library",
             "autoload": {
                 "psr-4": {
-                    "HomeSide\\Cooklang\\": "src/"
+                    "HomeSide\\RecipeFormats\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "HomeSide\\Cooklang\\Tests\\": "tests/"
+                    "HomeSide\\RecipeFormats\\Tests\\": "tests/"
                 }
             },
             "scripts": {
@@ -1419,10 +1419,11 @@
                     "name": "HomeSide"
                 }
             ],
-            "description": "Cooklang parsing and serialization for recipes: ingredients, cookware, timers and recipe references, as ordered segments with offsets.",
+            "description": "Recipe formats as one canonical shape: parse Cooklang and JSON-LD, normalize durations and free-text ingredients, with no I/O.",
             "keywords": [
                 "cooklang",
-                "ingredients",
+                "import",
+                "json-ld",
                 "parser",
                 "recipes"
             ],
@@ -9705,7 +9706,7 @@
     "minimum-stability": "stable",
     "stability-flags": {
         "homeside/apk-updater": 20,
-        "homeside/cooklang": 20
+        "homeside/recipe-formats": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,
