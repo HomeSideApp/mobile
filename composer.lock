@@ -1379,7 +1379,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/HomeSideApp/recipe-formats.git",
-                "reference": "7c3c80763dfdfa99d068a31f46c8febc5dacf972"
+                "reference": "0c23026cfc31271cbbf272a05131d744c6e013a2"
             },
             "require": {
                 "ext-dom": "*",
@@ -1429,7 +1429,7 @@
                 "parser",
                 "recipes"
             ],
-            "time": "2026-11-29T10:53:28+00:00"
+            "time": "2026-11-29T12:42:53+00:00"
         },
         {
             "name": "laravel/framework",
