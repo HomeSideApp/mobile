@@ -233,6 +233,10 @@ return [
     */
 
     'supported_locales' => [
+        // The app ships en-US and es-ES in `lang/`. Without this list the
+        // device never offers Spanish, however complete the translations are.
+        'en-US',
+        'es-ES',
         // 'fr',
         // 'nl',
         // 'zh-Hans',
