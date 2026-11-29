@@ -99,14 +99,9 @@
             "url": "https://github.com/HomeSideApp/NativePHP-APK-Updater.git"
         },
         {
-            "type": "path",
-            "url": "/packages/recipe-formats",
-            "options": {
-                "symlink": false,
-                "versions": {
-                    "homeside/recipe-formats": "dev-develop"
-                }
-            }
+            "name": "recipe-formats",
+            "type": "git",
+            "url": "https://github.com/HomeSideApp/recipe-formats.git"
         }
     ]
 }
