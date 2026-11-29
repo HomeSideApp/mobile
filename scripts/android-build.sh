@@ -21,6 +21,10 @@ set -euo pipefail
 
 cd /app
 
+# Gradle crea el debug.keystore dentro de ANDROID_USER_HOME; si el directorio no
+# existe, falla con "Unable to create debug keystore ... not writable".
+mkdir -p "${ANDROID_USER_HOME:-$HOME/.android}"
+
 GRADLE_HEAP="${GRADLE_HEAP:-2048}"
 SDK_PATH="${NATIVEPHP_ANDROID_SDK_LOCATION:-/opt/android-sdk}"
 

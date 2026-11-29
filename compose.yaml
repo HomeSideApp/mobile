@@ -31,6 +31,10 @@ services:
       # IP LAN del host que ve el teléfono; `make jump` la usa para el QR.
       JUMP_IP: ${JUMP_IP:-}
       GRADLE_HEAP: ${GRADLE_HEAP:-2048}
+      # El volumen `adb-home` (montado en /home/dev/.android) nace con dueño
+      # root, así que Gradle no puede crear el debug.keystore ahí. Apuntar
+      # ANDROID_USER_HOME a /tmp deja el keystore en un lugar siempre escribible.
+      ANDROID_USER_HOME: ${ANDROID_USER_HOME:-/tmp/android-home}
     extra_hosts:
       # Permite `adb connect host.docker.internal:5555` a un emulador del host.
       - "host.docker.internal:host-gateway"
