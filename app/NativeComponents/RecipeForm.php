@@ -609,7 +609,23 @@ final class RecipeForm extends NativeComponent
         }
 
         if ($this->insertKind === 'cookware') {
+            // Los declarados en la receta (F3) y los que ya aparecen escritos en
+            // algún paso: el usuario no debería repetir el nombre para usarlo.
+            $names = [];
+
+            foreach ($this->cookware as $item) {
+                $name = trim((string) ($item['name'] ?? ''));
+
+                if ($name !== '') {
+                    $names[$name] = true;
+                }
+            }
+
             foreach ($this->usedCookware() as $name) {
+                $names[$name] = true;
+            }
+
+            foreach (array_keys($names) as $name) {
                 $options[] = ['label' => $name, 'argument' => $name];
             }
         }
@@ -624,6 +640,38 @@ final class RecipeForm extends NativeComponent
         }
 
         $this->insertOptionList = $options;
+    }
+
+    /**
+     * Alta en el momento: lo que el usuario escribió en el buscador no existe en
+     * la receta, así que se crea y se inserta de una. Antes la barra sólo ofrecía
+     * lo ya declarado, y desde el paso 3 no había forma de agregar el utensilio
+     * que el paso recién menciona.
+     */
+    public function createFromSearch(): void
+    {
+        $name = $this->sanitize($this->insertSearch);
+
+        if ($name === '') {
+            return;
+        }
+
+        if ($this->insertKind === 'ingredient') {
+            $this->ingredients[] = ['name' => $name, 'quantity' => '', 'unit' => ''];
+            $this->insertIngredient(count($this->ingredients) - 1);
+
+            return;
+        }
+
+        if ($this->insertKind === 'cookware') {
+            $this->cookware[] = [
+                'client_id' => 'tool-'.count($this->cookware),
+                'name' => $name,
+                'quantity' => '',
+                'unit' => '',
+            ];
+            $this->insertCookware($name);
+        }
     }
 
     public function insertOption(string $kind, string $argument): void

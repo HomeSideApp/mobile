@@ -322,4 +322,46 @@ class RecipeFormFieldsTest extends TestCase
         $this->assertSame('sartén', $form->get('cookware')[0]['name']);
         $this->assertSame('1', $form->get('cookware')[0]['quantity']);
     }
+
+    public function test_a_utensil_named_in_the_search_can_be_created_and_inserted(): void
+    {
+        $form = $this->form();
+
+        $form->call('setStepDescription', 0, 'Calentar');
+        $form->call('trackSelection', 0, 'Calentar', 8, 8);
+        $form->call('openInsert', 'cookware');
+        $form->call('setInsertSearch', 'sartén grande');
+        $form->call('createFromSearch');
+
+        // Queda declarado en la receta y escrito en el paso, en un solo gesto.
+        $this->assertSame('sartén grande', $form->get('cookware')[0]['name']);
+        $this->assertSame('Calentar #sartén grande{}', $form->get('steps')[0]['description']);
+    }
+
+    public function test_an_ingredient_named_in_the_search_is_created_with_the_recipe(): void
+    {
+        $form = $this->form();
+
+        $form->call('setStepDescription', 0, 'Añadir');
+        $form->call('trackSelection', 0, 'Añadir', 6, 6);
+        $form->call('openInsert', 'ingredient');
+        $form->call('setInsertSearch', 'pimentón');
+        $form->call('createFromSearch');
+
+        $count = count($form->get('ingredients'));
+        $this->assertSame('pimentón', $form->get('ingredients')[$count - 1]['name']);
+        $this->assertSame('Añadir @pimentón{}', $form->get('steps')[0]['description']);
+    }
+
+    public function test_the_cookware_picker_offers_what_the_recipe_already_declares(): void
+    {
+        $form = $this->form();
+
+        $form->call('addCookware');
+        $form->call('setCookwareName', 0, 'sartén');
+
+        $form->call('openInsert', 'cookware');
+
+        $this->assertSame(['sartén'], array_column($form->get('insertOptionList'), 'label'));
+    }
 }

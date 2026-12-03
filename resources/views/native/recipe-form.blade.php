@@ -263,6 +263,11 @@
                                 :value="$insertSearch"
                                 @change="setInsertSearch"
                             />
+                            @if (trim($insertSearch) !== '')
+                                <native:pressable class="w-full rounded-lg bg-theme-primary px-3 py-2" @press="createFromSearch">
+                                    <native:text class="text-sm font-semibold text-theme-on-primary">{{ __('app.recipes.insert_create', ['name' => $insertSearch]) }}</native:text>
+                                </native:pressable>
+                            @endif
                             @foreach ($insertOptionList as $option)
                                 <native:pressable class="w-full rounded-lg bg-theme-surface px-3 py-2" @press="insertOption({{ json_encode($insertKind) }}, {{ json_encode($option['argument']) }})">
                                     <native:text class="text-sm text-theme-on-surface">{{ $option['label'] }}</native:text>

@@ -154,6 +154,7 @@ return [
     ],
 
     'recipes' => [
+        'insert_create' => 'Create «:name»',
         'cookware' => 'Cookware',
         'add_cookware' => 'Add utensil',
         'utensil_placeholder' => 'Utensil',
