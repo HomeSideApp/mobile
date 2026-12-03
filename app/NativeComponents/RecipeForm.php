@@ -44,6 +44,9 @@ final class RecipeForm extends NativeComponent
     /** @var array<int, array{description: string, section: string}> */
     public array $steps = [];
 
+    /** @var array<int, array{client_id: string, name: string, quantity: string, unit: string}> */
+    public array $cookware = [];
+
     /**
      * Secciones de la receta, en orden. Un paso puede pertenecer a una; sin
      * sección es el caso normal de una receta de una sola tanda.
@@ -183,6 +186,30 @@ final class RecipeForm extends NativeComponent
             $this->ingredients = [['name' => '', 'quantity' => '', 'unit' => '']];
         }
 
+        $cookware = is_array($recipe['cookware'] ?? null) ? $recipe['cookware'] : [];
+        $this->cookware = [];
+
+        foreach ($cookware as $index => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $name = is_string($item['name'] ?? null) ? trim($item['name']) : '';
+
+            if ($name === '') {
+                continue;
+            }
+
+            $this->cookware[] = [
+                'client_id' => is_string($item['client_id'] ?? null) && $item['client_id'] !== ''
+                    ? $item['client_id']
+                    : 'tool-'.($index + 1),
+                'name' => $name,
+                'quantity' => is_numeric($item['quantity'] ?? null) ? (string) $item['quantity'] : '',
+                'unit' => is_string($item['unit'] ?? null) ? $item['unit'] : '',
+            ];
+        }
+
         $sections = is_array($recipe['sections'] ?? null) ? $recipe['sections'] : [];
         $this->sections = [];
 
@@ -319,6 +346,72 @@ final class RecipeForm extends NativeComponent
     public function setIngredientUnit(int $index, ?string $value = null): void
     {
         $this->setIngredientField($index, 'unit', $value);
+    }
+
+    public function addCookware(): void
+    {
+        $this->cookware[] = ['client_id' => 'tool-'.count($this->cookware), 'name' => '', 'quantity' => '', 'unit' => ''];
+    }
+
+    public function removeCookware(int $index): void
+    {
+        if (! array_key_exists($index, $this->cookware)) {
+            return;
+        }
+
+        unset($this->cookware[$index]);
+        $this->cookware = array_values($this->cookware);
+    }
+
+    public function setCookwareName(int $index, ?string $value = null): void
+    {
+        $this->setCookwareField($index, 'name', $value);
+    }
+
+    public function setCookwareQuantity(int $index, ?string $value = null): void
+    {
+        $this->setCookwareField($index, 'quantity', $value);
+    }
+
+    public function setCookwareUnit(int $index, ?string $value = null): void
+    {
+        $this->setCookwareField($index, 'unit', $value);
+    }
+
+    private function setCookwareField(int $index, string $field, ?string $value): void
+    {
+        if (! array_key_exists($index, $this->cookware)) {
+            return;
+        }
+
+        $this->cookware[$index][$field] = (string) $value;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function cookwarePayload(): array
+    {
+        $payload = [];
+
+        foreach ($this->cookware as $item) {
+            $name = trim($item['name']);
+
+            if ($name === '') {
+                continue;
+            }
+
+            $quantity = trim($item['quantity']);
+
+            $payload[] = [
+                'client_id' => $item['client_id'],
+                'name' => $name,
+                'type' => 'tool',
+                'quantity' => $quantity === '' ? null : (float) $quantity,
+                'unit' => trim($item['unit']) === '' ? null : trim($item['unit']),
+                'order' => count($payload) + 1,
+            ];
+        }
+
+        return $payload;
     }
 
     public function addSection(): void
@@ -702,6 +795,7 @@ final class RecipeForm extends NativeComponent
             'difficulty' => $this->difficulty,
             'ingredients' => $this->ingredientsPayload(),
             'sections' => $this->sectionsPayload(),
+            'cookware' => $this->cookwarePayload(),
             'steps' => $this->stepsPayload(),
         ];
 

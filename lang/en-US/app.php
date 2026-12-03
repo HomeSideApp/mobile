@@ -154,6 +154,10 @@ return [
     ],
 
     'recipes' => [
+        'cookware' => 'Cookware',
+        'add_cookware' => 'Add utensil',
+        'utensil_placeholder' => 'Utensil',
+        'tool_quantity' => 'Quantity',
         'sections' => 'Sections',
         'add_section' => 'Add section',
         'no_section' => 'No section',

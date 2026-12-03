@@ -134,6 +134,39 @@
                     </native:pressable>
                 </native:row>
 
+                {{-- Utensilios: hasta ahora el formulario no tenía cómo declararlos. --}}
+                <native:column class="w-full gap-2 rounded-lg bg-theme-surface p-3">
+                    <native:row class="w-full items-center gap-2">
+                        <native:text class="flex-1 text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.recipes.cookware') }}</native:text>
+                        <native:pressable class="rounded-lg bg-theme-surface-variant px-3 py-1" @press="addCookware">
+                            <native:text class="text-xs font-semibold text-theme-primary">{{ __('app.recipes.add_cookware') }}</native:text>
+                        </native:pressable>
+                    </native:row>
+
+                    @foreach ($cookware as $toolIndex => $tool)
+                        <native:row class="w-full items-center gap-2">
+                            <native:column class="flex-1">
+                                <native:outlined-text-input
+                                    :placeholder="__('app.recipes.utensil_placeholder')"
+                                    :value="$tool['name']"
+                                    @change="setCookwareName({{ $toolIndex }})"
+                                />
+                            </native:column>
+                            <native:column class="w-[96]">
+                                <native:outlined-text-input
+                                    :placeholder="__('app.recipes.tool_quantity')"
+                                    keyboard="number"
+                                    :value="$tool['quantity']"
+                                    @change="setCookwareQuantity({{ $toolIndex }})"
+                                />
+                            </native:column>
+                            <native:pressable class="rounded-lg bg-theme-surface-variant px-2 py-2" @press="removeCookware({{ $toolIndex }})">
+                                <native:icon ios="minus.circle" android="remove_circle" :size="18" class="text-theme-destructive" />
+                            </native:pressable>
+                        </native:row>
+                    @endforeach
+                </native:column>
+
                 {{-- Secciones: la web las tiene y la app las ignoraba. --}}
                 <native:column class="w-full gap-2 rounded-lg bg-theme-surface p-3">
                     <native:row class="w-full items-center gap-2">

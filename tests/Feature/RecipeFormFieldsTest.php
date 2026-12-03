@@ -272,4 +272,54 @@ class RecipeFormFieldsTest extends TestCase
         $this->assertSame('Masa', $form->get('sections')[0]['name']);
         $this->assertSame('section-a', $form->get('steps')[0]['section']);
     }
+
+    public function test_cookware_is_editable_and_sent(): void
+    {
+        $form = $this->form();
+
+        $form->call('addCookware');
+        $form->call('setCookwareName', 0, 'sartén');
+        $form->call('setCookwareQuantity', 0, '2');
+        $form->call('setCookwareUnit', 0, 'unidades');
+
+        $payload = $this->savedPayload($form);
+
+        $this->assertCount(1, $payload['cookware']);
+        $this->assertSame('sartén', $payload['cookware'][0]['name']);
+        $this->assertSame(2.0, $payload['cookware'][0]['quantity']);
+        $this->assertSame('unidades', $payload['cookware'][0]['unit']);
+        $this->assertSame('tool', $payload['cookware'][0]['type']);
+    }
+
+    public function test_a_nameless_utensil_is_not_sent(): void
+    {
+        $form = $this->form();
+
+        $form->call('addCookware');
+        $form->call('setCookwareQuantity', 0, '1');
+
+        $this->assertSame([], $this->savedPayload($form)['cookware']);
+    }
+
+    public function test_editing_loads_the_utensils_already_saved(): void
+    {
+        $this->connect();
+        $this->fakeHttp([
+            '*/api/v1/recipes/recipe-1' => Http::response(['data' => [
+                'id' => 'recipe-1',
+                'name' => 'Tortilla',
+                'cookware' => [
+                    ['id' => 'cw-1', 'client_id' => 'tool-a', 'name' => 'sartén', 'quantity' => 1, 'unit' => null],
+                ],
+                'steps' => [],
+                'ingredients' => [],
+            ]]),
+            '*/api/v1/*' => Http::response(['data' => []]),
+        ]);
+
+        $form = Native::test(RecipeForm::class, ['recipe' => 'recipe-1'], platform: 'android');
+
+        $this->assertSame('sartén', $form->get('cookware')[0]['name']);
+        $this->assertSame('1', $form->get('cookware')[0]['quantity']);
+    }
 }

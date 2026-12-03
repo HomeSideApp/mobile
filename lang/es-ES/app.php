@@ -156,6 +156,10 @@ return [
     ],
 
     'recipes' => [
+        'cookware' => 'Utensilios',
+        'add_cookware' => 'Agregar utensilio',
+        'utensil_placeholder' => 'Utensilio',
+        'tool_quantity' => 'Cantidad',
         'sections' => 'Secciones',
         'add_section' => 'Agregar sección',
         'no_section' => 'Sin sección',
