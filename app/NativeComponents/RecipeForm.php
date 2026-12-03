@@ -7,6 +7,7 @@ use App\Services\Homeside\RecipesService;
 use App\Services\Media\GalleryPicker;
 use App\Services\Media\RecipeImageCache;
 use App\Services\Offline\Outbox;
+use App\Services\Offline\PhotoStore;
 use App\Services\Recipes\CooklangRuns;
 use App\Services\Settings\LocaleService;
 use HomeSide\RecipeFormats\Cooklang\Parser;
@@ -83,6 +84,13 @@ final class RecipeForm extends NativeComponent
     public ?string $error = null;
 
     public ?string $notice = null;
+
+    /**
+     * Copia local de la portada elegida antes de que la receta exista.
+     *
+     * @var array{id: string, path: string, mime: string, bytes: int}|null
+     */
+    public ?array $pendingCover = null;
 
     public ?string $imageUrl = null;
 
@@ -904,11 +912,33 @@ final class RecipeForm extends NativeComponent
 
         $savedId = is_string($saved['id'] ?? null) ? $saved['id'] : $this->recipeId;
 
+        // Con la receta creada recién ahora hay id: la portada sale de la copia
+        // local y se encola, para que el reintento funcione igual que las demás
+        // fotos y no perderla si el servidor no la acepta en este momento.
+        if ($this->pendingCover !== null && $savedId !== null && $savedId !== '') {
+            $this->queueCover((string) $savedId, $this->pendingCover);
+            $this->pendingCover = null;
+        }
+
         if ($savedId !== null && $savedId !== '') {
             $this->replace('/recipes/'.$savedId);
         } else {
             $this->back();
         }
+    }
+
+    /**
+     * @param  array{id: string, path: string, mime: string, bytes: int}  $cover
+     */
+    private function queueCover(string $recipeId, array $cover): void
+    {
+        (new Outbox)->enqueue(
+            'post',
+            '/recipes/'.$recipeId.'/image',
+            ['photo_id' => $cover['id'], 'target' => 'cover'],
+            entity: 'recipe_photo',
+            entityId: $cover['id'],
+        );
     }
 
     /**
@@ -1018,7 +1048,19 @@ final class RecipeForm extends NativeComponent
         }
 
         if ($this->recipeId === null || $this->recipeId === '') {
-            $this->error = __('app.recipes.save_before_photo');
+            // La receta todavía no existe, así que no hay endpoint al que subir.
+            // Se guarda la copia local y se sube al confirmar el alta: la pantalla
+            // no puede pedirle al usuario que guarde primero cuando la portada
+            // vive en el primer paso.
+            try {
+                $this->pendingCover = (new PhotoStore)->keep($path);
+            } catch (\RuntimeException $exception) {
+                $this->error = $exception->getMessage();
+
+                return;
+            }
+
+            $this->notice = __('app.recipes.photo_saved');
 
             return;
         }

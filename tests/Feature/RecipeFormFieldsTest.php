@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\OutboxEntry;
 use App\NativeComponents\RecipeForm;
+use App\Services\Offline\PhotoStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Native\Mobile\Testing\Native;
 use Native\Mobile\Testing\TestableComponent;
@@ -431,5 +433,34 @@ class RecipeFormFieldsTest extends TestCase
 
         $this->assertSame(0, OutboxEntry::query()->count(), 'Un rechazo no se reintenta solo.');
         $this->assertNotSame('', (string) $form->get('error'));
+    }
+
+    public function test_a_cover_picked_before_the_recipe_exists_is_uploaded_after_creating_it(): void
+    {
+        $form = $this->form();
+
+        $picked = storage_path('app/picked-cover.jpg');
+        File::put($picked, "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01");
+
+        $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
+
+        // El picker responde con la ruta elegida, sin id de receta todavía.
+        $form->call('onMediaSelected', true, [$picked]);
+
+        $this->assertNotNull($form->get('pendingCover'), 'Con la receta sin crear, la foto se guarda local.');
+        $this->assertSame('', (string) $form->get('error'), 'Ya no se pide guardar primero.');
+
+        $this->fakeHttp(['*/api/v1/recipes' => Http::response(['data' => ['id' => 'recipe-9']], 201), '*/api/v1/*' => Http::response(['data' => []])]);
+        $form->call('save');
+
+        $entry = OutboxEntry::query()->where('entity', 'recipe_photo')->firstOrFail();
+        $this->assertSame('/v1/recipes/recipe-9/image', $entry->path);
+        $this->assertSame('cover', $entry->body()['target']);
+
+        $store = new PhotoStore;
+        $this->assertNotNull($store->path($entry->body()['photo_id']));
+
+        $store->forget($entry->body()['photo_id']);
+        File::delete($picked);
     }
 }
