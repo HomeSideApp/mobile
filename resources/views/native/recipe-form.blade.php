@@ -325,15 +325,16 @@
 
                 <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.recipes.ingredients') }}</native:text>
                 <native:column class="w-full gap-1 rounded-lg bg-theme-surface p-3">
-                    @forelse ($ingredients as $ingredient)
-                        @if (trim($ingredient['name']) !== '')
-                            <native:row class="w-full items-center gap-2">
-                                <native:text class="flex-1 text-sm text-theme-on-surface">{{ $ingredient['name'] }}</native:text>
-                                <native:text class="text-sm text-theme-on-surface-variant">
-                                    {{ trim($ingredient['quantity'].' '.$ingredient['unit']) }}
-                                </native:text>
-                            </native:row>
-                        @endif
+                    {{-- El formulario arranca con una fila vacía: sin filtrar, la
+                         tarjeta se dibuja vacía en vez de decir que no hay nada. --}}
+                    @php($named = array_values(array_filter($ingredients, static fn (array $i): bool => trim((string) ($i['name'] ?? '')) !== '')))
+                    @forelse ($named as $ingredient)
+                        <native:row class="w-full items-center gap-2">
+                            <native:text class="flex-1 text-sm text-theme-on-surface">{{ $ingredient['name'] }}</native:text>
+                            <native:text class="text-sm text-theme-on-surface-variant">
+                                {{ trim($ingredient['quantity'].' '.$ingredient['unit']) }}
+                            </native:text>
+                        </native:row>
                     @empty
                         <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.recipes.no_ingredients') }}</native:text>
                     @endforelse
