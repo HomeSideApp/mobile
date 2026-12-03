@@ -28,9 +28,9 @@
 
                     @foreach ($personal as $recipe)
                         <native:pressable
-                            :native:key="'recipe-'.$recipe['id']"
+                            :native:key="'recipe-'.($recipe['id'] ?? $loop->index)"
                             class="w-full rounded-lg bg-theme-surface p-3"
-                            @press="open({{ json_encode($recipe['id']) }})"
+                            @press="{{ ($recipe['id'] ?? null) !== null ? 'open('.json_encode($recipe['id']).')' : 'nothing' }}"
                         >
                             <native:row class="w-full items-center gap-3">
                                 @if ($recipe['image_url'] !== null)

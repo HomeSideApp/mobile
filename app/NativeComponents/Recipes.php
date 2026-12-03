@@ -3,6 +3,7 @@
 namespace App\NativeComponents;
 
 use App\Exceptions\HomesideException;
+use App\Models\OutboxEntry;
 use App\Services\Homeside\HouseholdsService;
 use App\Services\Homeside\RecipesService;
 use App\Services\Media\RecipeImageCache;
@@ -54,6 +55,9 @@ final class Recipes extends NativeComponent
         return __('app.recipes.title');
     }
 
+    /** Handler de una fila que todavía no se puede abrir (receta en la cola). */
+    public function nothing(): void {}
+
     public function load(): void
     {
         $this->loading = true;
@@ -67,9 +71,15 @@ final class Recipes extends NativeComponent
             $service = new RecipesService;
             $images = new RecipeImageCache;
 
-            $this->personal = array_map(
-                fn (array $recipe): array => $this->normalize($recipe, $images),
-                $service->personal(),
+            // Las recetas que esperan en la cola no están en el servidor todavía,
+            // y no verlas acá es lo que hace dudar de si se guardaron. Se muestran
+            // primero, sin id: no se abren hasta que el push las cree.
+            $this->personal = array_merge(
+                $this->queuedRecipes(),
+                array_map(
+                    fn (array $recipe): array => $this->normalize($recipe, $images),
+                    $service->personal(),
+                ),
             );
 
             $this->household = $this->activeHouseholdId !== null
@@ -84,6 +94,48 @@ final class Recipes extends NativeComponent
         } finally {
             $this->loading = false;
         }
+    }
+
+    /**
+     * Recetas escritas sin conexión que todavía no subieron.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function queuedRecipes(): array
+    {
+        $queued = [];
+
+        $entries = OutboxEntry::query()
+            ->where('entity', 'recipe')
+            ->where('state', 'pending')
+            ->orderByDesc('id')
+            ->get();
+
+        foreach ($entries as $entry) {
+            $body = $entry->body();
+            $name = trim((string) ($body['name'] ?? ''));
+
+            if ($name === '') {
+                continue;
+            }
+
+            // Misma forma que normalize(): la fila se pinta con el mismo
+            // componente, así que no puede tener menos claves.
+            $queued[] = [
+                'id' => null,
+                'name' => $name,
+                'description' => null,
+                'image_url' => null,
+                // La fila pinta `time` como la línea de meta: ahí se dice que
+                // está esperando, que es lo único relevante de una receta que
+                // todavía no existe en el servidor.
+                'time' => __('app.recipes.queued'),
+                'servings' => is_numeric($body['servings'] ?? null) ? (int) $body['servings'] : null,
+                'difficulty' => is_string($body['difficulty'] ?? null) ? $body['difficulty'] : null,
+            ];
+        }
+
+        return $queued;
     }
 
     /**
