@@ -463,4 +463,67 @@ class RecipeFormFieldsTest extends TestCase
         $store->forget($entry->body()['photo_id']);
         File::delete($picked);
     }
+
+    public function test_a_step_photo_is_kept_locally_and_queued_after_creating_the_recipe(): void
+    {
+        $form = $this->form();
+
+        $picked = storage_path('app/picked-step.jpg');
+        File::put($picked, "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01");
+
+        $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
+        $form->call('pickStepPhoto', 0);
+        $form->call('onMediaSelected', true, [$picked]);
+
+        $this->assertArrayHasKey(0, $form->get('pendingStepPhotos'));
+
+        $this->fakeHttp([
+            '*/api/v1/recipes' => Http::response(['data' => [
+                'id' => 'recipe-9',
+                'steps' => [['id' => 'step-1'], ['id' => 'step-2']],
+            ]], 201),
+            '*/api/v1/*' => Http::response(['data' => []]),
+        ]);
+        $form->call('save');
+
+        $entry = OutboxEntry::query()->where('entity', 'recipe_photo')->firstOrFail();
+        $this->assertSame('/v1/recipes/recipe-9/steps/step-1/image', $entry->path);
+        $this->assertSame('step', $entry->body()['target']);
+
+        (new PhotoStore)->forget($entry->body()['photo_id']);
+        File::delete($picked);
+    }
+
+    public function test_a_step_photo_does_not_get_attached_to_the_wrong_step(): void
+    {
+        $form = $this->form();
+
+        $picked = storage_path('app/picked-step2.jpg');
+        File::put($picked, "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01");
+
+        // Paso 1 vacío (se descarta al guardar) y la foto en el paso 2: si el
+        // mapeo usara el índice del formulario, la foto caería en el paso 1.
+        $form->call('setStepDescription', 0, '');
+        $form->call('addStep');
+        $form->call('setStepDescription', 1, 'Paso con foto');
+
+        $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
+        $form->call('pickStepPhoto', 1);
+        $form->call('onMediaSelected', true, [$picked]);
+
+        $this->fakeHttp([
+            '*/api/v1/recipes' => Http::response(['data' => [
+                'id' => 'recipe-9',
+                'steps' => [['id' => 'step-only']],
+            ]], 201),
+            '*/api/v1/*' => Http::response(['data' => []]),
+        ]);
+        $form->call('save');
+
+        $entry = OutboxEntry::query()->where('entity', 'recipe_photo')->firstOrFail();
+        $this->assertSame('/v1/recipes/recipe-9/steps/step-only/image', $entry->path);
+
+        (new PhotoStore)->forget($entry->body()['photo_id']);
+        File::delete($picked);
+    }
 }

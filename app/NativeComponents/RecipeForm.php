@@ -92,6 +92,17 @@ final class RecipeForm extends NativeComponent
      */
     public ?array $pendingCover = null;
 
+    /**
+     * Fotos elegidas para pasos que todavía no tienen id: índice del paso →
+     * copia local. Se suben después del alta, como la portada.
+     *
+     * @var array<int, array{id: string, path: string, mime: string, bytes: int}>
+     */
+    public array $pendingStepPhotos = [];
+
+    /** Paso cuyo picker está abierto, o null si se está eligiendo la portada. */
+    public ?int $pickingStepPhoto = null;
+
     public ?string $imageUrl = null;
 
     public bool $uploading = false;
@@ -920,6 +931,11 @@ final class RecipeForm extends NativeComponent
             $this->pendingCover = null;
         }
 
+        if ($this->pendingStepPhotos !== [] && $savedId !== null && $savedId !== '') {
+            $this->queueStepPhotos((string) $savedId, is_array($saved['steps'] ?? null) ? $saved['steps'] : []);
+            $this->pendingStepPhotos = [];
+        }
+
         if ($savedId !== null && $savedId !== '') {
             $this->replace('/recipes/'.$savedId);
         } else {
@@ -930,6 +946,47 @@ final class RecipeForm extends NativeComponent
     /**
      * @param  array{id: string, path: string, mime: string, bytes: int}  $cover
      */
+    /**
+     * Las fotos de paso se guardan por índice de paso, pero el alta descarta los
+     * pasos vacíos, así que el orden del payload no es el índice del formulario:
+     * se mapea contra los pasos realmente guardados.
+     *
+     * @param  array<int, mixed>  $savedSteps
+     */
+    private function queueStepPhotos(string $recipeId, array $savedSteps): void
+    {
+        $order = 0;
+        $outbox = new Outbox;
+
+        foreach ($this->stepsPayload() as $payloadStep) {
+            $formIndex = null;
+
+            foreach (array_values($this->steps) as $index => $step) {
+                if (trim((string) ($step['description'] ?? '')) === $payloadStep['description']) {
+                    $formIndex = $index;
+                    break;
+                }
+            }
+
+            if ($formIndex !== null && isset($this->pendingStepPhotos[$formIndex])) {
+                $photo = $this->pendingStepPhotos[$formIndex];
+                $stepId = $savedSteps[$order]['id'] ?? null;
+
+                if (is_string($stepId) && $stepId !== '') {
+                    $outbox->enqueue(
+                        'post',
+                        '/recipes/'.$recipeId.'/steps/'.$stepId.'/image',
+                        ['photo_id' => $photo['id'], 'target' => 'step'],
+                        entity: 'recipe_photo',
+                        entityId: $photo['id'],
+                    );
+                }
+            }
+
+            $order++;
+        }
+    }
+
     private function queueCover(string $recipeId, array $cover): void
     {
         (new Outbox)->enqueue(
@@ -1019,10 +1076,26 @@ final class RecipeForm extends NativeComponent
     /**
      * Foto de portada desde el teléfono (galería o cámara).
      */
+    public function pickStepPhoto(int $index): void
+    {
+        $this->uploading = true;
+        $this->error = null;
+        $this->pickingStepPhoto = $index;
+
+        try {
+            (new GalleryPicker)->pickImage();
+        } catch (HomesideException $exception) {
+            $this->uploading = false;
+            $this->pickingStepPhoto = null;
+            $this->error = $exception->getMessage();
+        }
+    }
+
     public function pickCover(): void
     {
         $this->uploading = true;
         $this->error = null;
+        $this->pickingStepPhoto = null;
 
         try {
             (new GalleryPicker)->pickImage();
@@ -1044,6 +1117,28 @@ final class RecipeForm extends NativeComponent
         $path = is_string($files[0] ?? null) ? $files[0] : null;
 
         if ($path === null || ! File::exists($path)) {
+            return;
+        }
+
+        // Foto de un paso: si todavía no hay receta, se guarda para el alta.
+        if ($this->pickingStepPhoto !== null) {
+            $index = $this->pickingStepPhoto;
+            $this->pickingStepPhoto = null;
+
+            if (! array_key_exists($index, $this->steps)) {
+                return;
+            }
+
+            try {
+                $this->pendingStepPhotos[$index] = (new PhotoStore)->keep($path);
+            } catch (\RuntimeException $exception) {
+                $this->error = $exception->getMessage();
+
+                return;
+            }
+
+            $this->notice = __('app.recipes.photo_saved');
+
             return;
         }
 

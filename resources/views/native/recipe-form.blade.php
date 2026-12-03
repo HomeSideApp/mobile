@@ -222,6 +222,15 @@
                             <native:text class="flex-1 text-xs font-semibold uppercase text-theme-on-surface-variant">
                                 {{ __('app.recipes.step') }}
 </native:text>
+                            <native:pressable class="rounded-lg bg-theme-surface-variant px-3 py-2" @press="pickStepPhoto({{ $index }})">
+                                <native:text class="text-xs font-semibold text-theme-primary">
+                                    @if (isset($pendingStepPhotos[$index]))
+                                        {{ __('app.recipes.photo_saved') }}
+                                    @else
+                                        {{ __('app.recipes.pick_photo') }}
+                                    @endif
+                                </native:text>
+                            </native:pressable>
                             @if (count($this->sectionOptions()) > 1)
                                 <native:select
                                     :value="$this->sectionLabel($step['section'])"
