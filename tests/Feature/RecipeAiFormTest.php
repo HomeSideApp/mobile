@@ -220,7 +220,7 @@ class RecipeAiFormTest extends TestCase
 
         $component->call('next');
         $this->assertSame(4, $component->get('step'));
-        $component->assertSee('Foto');
+        $component->assertSee('Vista previa');
 
         $component->call('previous');
         $this->assertSame(3, $component->get('step'));

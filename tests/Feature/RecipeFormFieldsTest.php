@@ -364,4 +364,40 @@ class RecipeFormFieldsTest extends TestCase
 
         $this->assertSame(['sartén'], array_column($form->get('insertOptionList'), 'label'));
     }
+
+    public function test_the_last_step_previews_the_whole_recipe(): void
+    {
+        $form = $this->form();
+
+        $form->call('setStepDescription', 0, 'Pochar @cebolla{1%unidad}');
+        $form->call('addCookware');
+        $form->call('setCookwareName', 0, 'sartén');
+        $form->call('addStep');
+        $form->call('setStepDescription', 1, 'Reposar la masa');
+        $form->set('step', 4);
+
+        // La vista previa pinta los tramos como el detalle: el texto queda en
+        // runs separados ("Pochar " + "cebolla 1 unidad"), no como sintaxis.
+        $form->assertSee('Pochar');
+        $form->assertSee('cebolla 1 unidad');
+        $form->assertDontSee('@cebolla');
+        $form->assertSee('sartén');
+        $form->assertSee('Reposar la masa');
+    }
+
+    public function test_the_preview_meta_summarises_servings_time_and_difficulty(): void
+    {
+        $form = $this->form();
+
+        $form->set('servings', '4');
+        $form->set('prepMinutes', '10');
+        $form->set('cookMinutes', '20');
+        $form->set('difficulty', 'medium');
+
+        $form->set('step', 4);
+
+        $form->assertSee('4 porciones');
+        $form->assertSee('30 min');
+        $form->assertSee('medium');
+    }
 }

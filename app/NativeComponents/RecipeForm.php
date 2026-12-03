@@ -120,6 +120,30 @@ final class RecipeForm extends NativeComponent
         }
     }
 
+    /**
+     * Línea de resumen de la vista previa: lo que se lee debajo del nombre.
+     */
+    public function previewMeta(): string
+    {
+        $parts = [];
+
+        $servings = trim($this->servings);
+        if ($servings !== '') {
+            $parts[] = __('app.recipes.servings_value', ['count' => $servings]);
+        }
+
+        $total = (int) trim($this->prepMinutes) + (int) trim($this->cookMinutes);
+        if ($total > 0) {
+            $parts[] = __('app.recipes.minutes_value', ['count' => $total]);
+        }
+
+        if ($this->difficulty !== '') {
+            $parts[] = $this->difficulty;
+        }
+
+        return implode(' · ', $parts);
+    }
+
     public function navTitle(): string
     {
         if ($this->recipeId !== null && $this->recipeId !== '') {
@@ -286,7 +310,7 @@ final class RecipeForm extends NativeComponent
             1 => __('app.recipes.basics'),
             2 => __('app.recipes.ingredients'),
             3 => __('app.recipes.steps'),
-            default => __('app.recipes.photo'),
+            default => __('app.recipes.review'),
         };
     }
 

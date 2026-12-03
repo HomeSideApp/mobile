@@ -154,6 +154,10 @@ return [
     ],
 
     'recipes' => [
+        'review' => 'Preview',
+        'servings_value' => ':count servings',
+        'minutes_value' => ':count min',
+        'no_ingredients' => 'No ingredients yet',
         'insert_create' => 'Create «:name»',
         'cookware' => 'Cookware',
         'add_cookware' => 'Add utensil',

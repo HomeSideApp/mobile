@@ -72,6 +72,25 @@
                     </native:column>
                 </native:row>
 
+                {{-- ── Foto de portada ───────────────────────────────── --}}
+                <native:column class="w-full gap-2 rounded-lg bg-theme-surface p-3">
+                    <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">
+                        {{ __('app.recipes.cover') }}
+                    </native:text>
+                    @if ($imageUrl !== null)
+                        <native:image :src="$imageUrl" class="w-full" :height="160" fit="cover" />
+                    @endif
+                    <native:button
+                        :label="$uploading ? __('app.recipes.uploading') : __('app.recipes.pick_photo')"
+                        variant="secondary"
+                        class="w-full"
+                        :disabled="$uploading"
+                        @press="pickCover"
+                    />
+                    <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.recipes.photo_hint') }}</native:text>
+                </native:column>
+
+
             @endif
 
             @if ($step === 2)
@@ -280,23 +299,69 @@
             @endif
 
             @if ($step === 4)
-                {{-- ── Foto de portada ───────────────────────────────── --}}
-                <native:column class="w-full gap-2 rounded-lg bg-theme-surface p-3">
-                    <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">
-                        {{ __('app.recipes.cover') }}
+                {{-- ── Vista previa: la receta como se va a leer ──────── --}}
+                <native:column class="w-full gap-1">
+                    <native:text class="text-lg font-bold text-theme-on-surface">{{ $name !== '' ? $name : __('app.recipes.untitled') }}</native:text>
+                    <native:text class="text-xs text-theme-on-surface-variant">
+                        {{ $this->previewMeta() }}
                     </native:text>
-                    @if ($imageUrl !== null)
-                        <native:image :src="$imageUrl" class="w-full" :height="160" fit="cover" />
-                    @endif
-                    <native:button
-                        :label="$uploading ? __('app.recipes.uploading') : __('app.recipes.pick_photo')"
-                        variant="secondary"
-                        class="w-full"
-                        :disabled="$uploading"
-                        @press="pickCover"
-                    />
-                    <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.recipes.photo_hint') }}</native:text>
                 </native:column>
+
+                @if ($imageUrl !== null)
+                    <native:image :src="$imageUrl" class="w-full" :height="160" fit="cover" />
+                @endif
+
+                @if (trim($description) !== '')
+                    <native:text class="text-sm text-theme-on-surface-variant">{{ $description }}</native:text>
+                @endif
+
+                <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.recipes.ingredients') }}</native:text>
+                <native:column class="w-full gap-1 rounded-lg bg-theme-surface p-3">
+                    @forelse ($ingredients as $ingredient)
+                        @if (trim($ingredient['name']) !== '')
+                            <native:row class="w-full items-center gap-2">
+                                <native:text class="flex-1 text-sm text-theme-on-surface">{{ $ingredient['name'] }}</native:text>
+                                <native:text class="text-sm text-theme-on-surface-variant">
+                                    {{ trim($ingredient['quantity'].' '.$ingredient['unit']) }}
+                                </native:text>
+                            </native:row>
+                        @endif
+                    @empty
+                        <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.recipes.no_ingredients') }}</native:text>
+                    @endforelse
+                </native:column>
+
+                @if (count($cookware) > 0)
+                    <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.recipes.cookware') }}</native:text>
+                    <native:column class="w-full gap-1 rounded-lg bg-theme-surface p-3">
+                        @foreach ($cookware as $tool)
+                            @if (trim($tool['name']) !== '')
+                                <native:text class="text-sm text-theme-on-surface">{{ $tool['name'] }}</native:text>
+                            @endif
+                        @endforeach
+                    </native:column>
+                @endif
+
+                <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.recipes.steps') }}</native:text>
+                @foreach ($steps as $index => $step)
+                    @if (trim($step['description']) !== '')
+                        <native:column class="w-full gap-1 rounded-lg bg-theme-surface p-3">
+                            <native:row class="w-full items-center gap-2">
+                                <native:column class="h-[24] w-[24] items-center justify-center rounded-full bg-theme-primary">
+                                    <native:text class="text-xs font-bold text-theme-on-primary">{{ $index + 1 }}</native:text>
+                                </native:column>
+                                @if (($step['section'] ?? '') !== '')
+                                    <native:text class="text-xs text-theme-on-surface-variant">{{ $this->sectionLabel($step['section']) }}</native:text>
+                                @endif
+                            </native:row>
+                            {{-- Los pasos se leen como en el detalle: tramos de Cooklang, no sintaxis. --}}
+                            <native:text class="text-sm text-theme-on-surface">
+                                @foreach ($this->stepRuns($index) as $run)@if ($run['kind'] === 'text'){{ $run['text'] }}@else<native:text class="{{ $run['class'] }}">{{ $run['text'] }}</native:text>@endif
+                                @endforeach
+                            </native:text>
+                        </native:column>
+                    @endif
+                @endforeach
 
                 <native:button
                     :label="$saving ? __('app.common.saving') : __('app.common.save')"
