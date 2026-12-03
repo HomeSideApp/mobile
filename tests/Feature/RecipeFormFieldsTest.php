@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\NativeComponents\RecipeForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Native\Mobile\Testing\Native;
@@ -199,5 +200,76 @@ class RecipeFormFieldsTest extends TestCase
 
         $this->assertSame([], $offenders, 'A native view uses `$prop = $event`, which the runtime rejects. '
             .'Name a method instead: the event value arrives as its last argument.');
+    }
+
+    /** @return array<string, mixed> El cuerpo del POST /recipes que hizo save(). */
+    private function savedPayload($form): array
+    {
+        $form->call('save');
+
+        $sent = array_values(array_filter(
+            Http::recorded()->all(),
+            static fn (array $pair): bool => $pair[0]->method() === 'POST' && str_ends_with($pair[0]->url(), '/recipes'),
+        ));
+
+        $this->assertNotEmpty($sent, 'Guardar tiene que enviar la receta.');
+
+        return $sent[0][0]->data();
+    }
+
+    public function test_sections_are_sent_with_their_steps(): void
+    {
+        $form = $this->form();
+
+        $form->call('addSection');
+        $form->call('setSectionName', 0, 'Relleno');
+        $form->call('setStepSection', 0, 'Relleno');
+
+        $payload = $this->savedPayload($form);
+
+        $this->assertSame(['Relleno'], array_column($payload['sections'], 'name'));
+        $this->assertSame($payload['sections'][0]['client_id'], $payload['steps'][0]['section_id']);
+        $this->assertNull($payload['steps'][1]['section_id'] ?? null, 'Un paso sin sección no inventa una.');
+    }
+
+    public function test_removing_a_section_unassigns_its_steps(): void
+    {
+        $form = $this->form();
+
+        $form->call('addSection');
+        $form->call('setSectionName', 0, 'Relleno');
+        $form->call('setStepSection', 0, 'Relleno');
+
+        $form->call('removeSection', 0);
+
+        $payload = $this->savedPayload($form);
+
+        $this->assertSame([], $payload['sections']);
+        $this->assertNull($payload['steps'][0]['section_id']);
+        $this->assertSame('', $form->get('steps')[0]['section']);
+    }
+
+    public function test_an_existing_recipe_keeps_its_sections_when_edited(): void
+    {
+        $this->connect();
+        $this->fakeHttp([
+            '*/api/v1/recipes/recipe-1' => Http::response(['data' => [
+                'id' => 'recipe-1',
+                'name' => 'Empanadas',
+                'sections' => [
+                    ['id' => 'sec-1', 'client_id' => 'section-a', 'name' => 'Masa', 'order' => 1],
+                ],
+                'steps' => [
+                    ['id' => 'step-1', 'description' => 'Amasar', 'section_id' => 'section-a', 'timers' => []],
+                ],
+                'ingredients' => [],
+            ]]),
+            '*/api/v1/*' => Http::response(['data' => []]),
+        ]);
+
+        $form = Native::test(RecipeForm::class, ['recipe' => 'recipe-1'], platform: 'android');
+
+        $this->assertSame('Masa', $form->get('sections')[0]['name']);
+        $this->assertSame('section-a', $form->get('steps')[0]['section']);
     }
 }

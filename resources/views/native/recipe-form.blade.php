@@ -134,6 +134,33 @@
                     </native:pressable>
                 </native:row>
 
+                {{-- Secciones: la web las tiene y la app las ignoraba. --}}
+                <native:column class="w-full gap-2 rounded-lg bg-theme-surface p-3">
+                    <native:row class="w-full items-center gap-2">
+                        <native:text class="flex-1 text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.recipes.sections') }}</native:text>
+                        <native:pressable class="rounded-lg bg-theme-surface-variant px-3 py-1" @press="addSection">
+                            <native:text class="text-xs font-semibold text-theme-primary">{{ __('app.recipes.add_section') }}</native:text>
+                        </native:pressable>
+                    </native:row>
+
+                    @forelse ($sections as $sectionIndex => $section)
+                        <native:row class="w-full items-center gap-2">
+                            <native:column class="flex-1">
+                                <native:outlined-text-input
+                                    :placeholder="__('app.recipes.section_placeholder')"
+                                    :value="$section['name']"
+                                    @change="setSectionName({{ $sectionIndex }})"
+                                />
+                            </native:column>
+                            <native:pressable class="rounded-lg bg-theme-surface-variant px-2 py-2" @press="removeSection({{ $sectionIndex }})">
+                                <native:icon ios="minus.circle" android="remove_circle" :size="18" class="text-theme-destructive" />
+                            </native:pressable>
+                        </native:row>
+                    @empty
+                        <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.recipes.no_section') }}</native:text>
+                    @endforelse
+                </native:column>
+
                 @foreach ($steps as $index => $step)
                     <native:column class="w-full gap-2 rounded-lg bg-theme-surface p-3">
                         <native:row class="w-full items-center gap-2">
@@ -143,6 +170,13 @@
                             <native:text class="flex-1 text-xs font-semibold uppercase text-theme-on-surface-variant">
                                 {{ __('app.recipes.step') }}
 </native:text>
+                            @if (count($this->sectionOptions()) > 1)
+                                <native:select
+                                    :value="$this->sectionLabel($step['section'])"
+                                    :options="$this->sectionOptions()"
+                                    @change="setStepSection({{ $index }})"
+                                />
+                            @endif
                             <native:pressable class="rounded-lg bg-theme-surface-variant px-3 py-2" @press="toggleStepPreview({{ $index }})">
                                 <native:text class="text-xs font-semibold text-theme-primary">{{ ($previewSteps[$index] ?? false) ? __('app.recipes.edit_step') : __('app.recipes.preview') }}</native:text>
                             </native:pressable>

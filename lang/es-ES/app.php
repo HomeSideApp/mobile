@@ -156,6 +156,10 @@ return [
     ],
 
     'recipes' => [
+        'sections' => 'Secciones',
+        'add_section' => 'Agregar sección',
+        'no_section' => 'Sin sección',
+        'section_placeholder' => 'Nombre de la sección',
         'preview' => 'Ver',
         'edit_step' => 'Editar',
         'insert_into_step' => 'Insertar en el paso :step',

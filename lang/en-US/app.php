@@ -154,6 +154,10 @@ return [
     ],
 
     'recipes' => [
+        'sections' => 'Sections',
+        'add_section' => 'Add section',
+        'no_section' => 'No section',
+        'section_placeholder' => 'Section name',
         'preview' => 'Preview',
         'edit_step' => 'Edit',
         'insert_into_step' => 'Insert into step :step',

@@ -41,8 +41,16 @@ final class RecipeForm extends NativeComponent
     /** @var array<int, array{name: string, quantity: string, unit: string}> */
     public array $ingredients = [];
 
-    /** @var array<int, array{description: string}> */
+    /** @var array<int, array{description: string, section: string}> */
     public array $steps = [];
+
+    /**
+     * Secciones de la receta, en orden. Un paso puede pertenecer a una; sin
+     * sección es el caso normal de una receta de una sola tanda.
+     *
+     * @var array<int, array{client_id: string, name: string}>
+     */
+    public array $sections = [];
 
     /**
      * Paso que se está mirando en modo lectura, y posición del cursor dentro de
@@ -175,6 +183,28 @@ final class RecipeForm extends NativeComponent
             $this->ingredients = [['name' => '', 'quantity' => '', 'unit' => '']];
         }
 
+        $sections = is_array($recipe['sections'] ?? null) ? $recipe['sections'] : [];
+        $this->sections = [];
+
+        foreach ($sections as $index => $section) {
+            if (! is_array($section)) {
+                continue;
+            }
+
+            $name = is_string($section['name'] ?? null) ? trim($section['name']) : '';
+
+            if ($name === '') {
+                continue;
+            }
+
+            $this->sections[] = [
+                'client_id' => is_string($section['client_id'] ?? null) && $section['client_id'] !== ''
+                    ? $section['client_id']
+                    : 'section-'.($index + 1),
+                'name' => $name,
+            ];
+        }
+
         $steps = is_array($recipe['steps'] ?? null) ? $recipe['steps'] : [];
         $this->steps = [];
 
@@ -185,6 +215,7 @@ final class RecipeForm extends NativeComponent
 
             $this->steps[] = [
                 'description' => is_string($step['description'] ?? null) ? $step['description'] : '',
+                'section' => is_string($step['section_id'] ?? null) ? $step['section_id'] : '',
             ];
         }
 
@@ -288,6 +319,113 @@ final class RecipeForm extends NativeComponent
     public function setIngredientUnit(int $index, ?string $value = null): void
     {
         $this->setIngredientField($index, 'unit', $value);
+    }
+
+    public function addSection(): void
+    {
+        $this->sections[] = [
+            'client_id' => 'section-'.count($this->sections).'-'.substr((string) Str::uuid(), 0, 8),
+            'name' => '',
+        ];
+    }
+
+    public function removeSection(int $index): void
+    {
+        if (! array_key_exists($index, $this->sections)) {
+            return;
+        }
+
+        $removed = $this->sections[$index]['client_id'];
+        unset($this->sections[$index]);
+        $this->sections = array_values($this->sections);
+
+        // Un paso no puede quedar apuntando a una sección que ya no existe.
+        foreach ($this->steps as $stepIndex => $step) {
+            if (($step['section'] ?? '') === $removed) {
+                $this->steps[$stepIndex]['section'] = '';
+            }
+        }
+    }
+
+    public function setSectionName(int $index, ?string $value = null): void
+    {
+        if (! array_key_exists($index, $this->sections)) {
+            return;
+        }
+
+        $this->sections[$index]['name'] = (string) $value;
+    }
+
+    /**
+     * El select devuelve la etiqueta elegida; acá se vuelve al id de la sección.
+     * Con nombres repetidos gana la primera, que es lo mismo que ve el usuario.
+     */
+    public function setStepSection(int $index, ?string $value = null): void
+    {
+        if (! array_key_exists($index, $this->steps)) {
+            return;
+        }
+
+        $label = trim((string) $value);
+
+        $this->steps[$index]['section'] = '';
+
+        foreach ($this->sections as $section) {
+            if (trim($section['name']) !== '' && trim($section['name']) === $label) {
+                $this->steps[$index]['section'] = $section['client_id'];
+
+                return;
+            }
+        }
+    }
+
+    /** @return list<string> Etiquetas para el select de sección de un paso. */
+    public function sectionOptions(): array
+    {
+        $options = [__('app.recipes.no_section')];
+
+        foreach ($this->sections as $section) {
+            $name = trim($section['name']);
+
+            if ($name !== '') {
+                $options[] = $name;
+            }
+        }
+
+        return $options;
+    }
+
+    public function sectionLabel(string $clientId): string
+    {
+        foreach ($this->sections as $section) {
+            if ($section['client_id'] === $clientId) {
+                return trim($section['name']) !== '' ? trim($section['name']) : __('app.recipes.no_section');
+            }
+        }
+
+        return __('app.recipes.no_section');
+    }
+
+    /** @return array<int, array{client_id: string, name: string, order: int}> */
+    public function sectionsPayload(): array
+    {
+        $payload = [];
+
+        foreach ($this->sections as $section) {
+            $name = trim($section['name']);
+
+            if ($name === '') {
+                continue;
+            }
+
+            $payload[] = [
+                'client_id' => $section['client_id'],
+                'name' => $name,
+                'order' => count($payload) + 1,
+            ];
+        }
+
+        return $payload;
     }
 
     public function setStepDescription(int $index, ?string $value = null): void
@@ -563,6 +701,7 @@ final class RecipeForm extends NativeComponent
             'total_time_seconds' => $prep + $cook,
             'difficulty' => $this->difficulty,
             'ingredients' => $this->ingredientsPayload(),
+            'sections' => $this->sectionsPayload(),
             'steps' => $this->stepsPayload(),
         ];
 
@@ -632,9 +771,13 @@ final class RecipeForm extends NativeComponent
                 continue;
             }
 
+            $section = (string) ($step['section'] ?? '');
+            $known = array_column($this->sections, 'client_id');
+
             $payload[] = [
                 'client_id' => 'step-'.($order + 1),
                 'description' => $description,
+                'section_id' => in_array($section, $known, true) ? $section : null,
                 'order' => $order + 1,
             ];
         }
