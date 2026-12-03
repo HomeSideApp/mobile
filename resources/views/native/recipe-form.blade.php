@@ -31,6 +31,12 @@
                     native:model.debounce.300ms="description"
                 />
 
+                {{--
+                    Dos filas de dos campos, no tres en una: con un tercio de
+                    ancho las etiquetas se cortaban a mitad de palabra
+                    ("preparació/n") y la caja del medio crecía más que sus
+                    hermanas, que es el descuadre que se veía.
+                --}}
                 <native:row class="w-full gap-2">
                     <native:column class="flex-1">
                         <native:outlined-text-input
@@ -39,6 +45,17 @@
                             native:model.debounce.300ms="servings"
                         />
                     </native:column>
+                    <native:column class="flex-1">
+                        <native:select
+                            :label="__('app.recipes.difficulty_label')"
+                            :value="$difficulty"
+                            :options="['easy', 'medium', 'hard', 'expert']"
+                            @change="setDifficulty"
+                        />
+                    </native:column>
+                </native:row>
+
+                <native:row class="w-full gap-2">
                     <native:column class="flex-1">
                         <native:outlined-text-input
                             :label="__('app.recipes.prep_minutes')"
@@ -55,12 +72,6 @@
                     </native:column>
                 </native:row>
 
-                <native:select
-                    :label="__('app.recipes.difficulty_label')"
-                    :value="$difficulty"
-                    :options="['easy', 'medium', 'hard', 'expert']"
-                    @change="setDifficulty"
-                />
             @endif
 
             @if ($step === 2)
