@@ -550,4 +550,28 @@ class RecipeFormFieldsTest extends TestCase
         $this->assertFalse((bool) $form->get('uploading'));
         $this->assertNull($form->get('pickingStepPhoto'));
     }
+
+    public function test_the_picker_event_carries_objects_not_strings(): void
+    {
+        $form = $this->form();
+
+        $picked = storage_path('app/picked-real-shape.png');
+        File::put($picked, "\x89PNG\r\n\x1a\n");
+
+        $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
+
+        // La forma real del plugin, tal como llega en el dispositivo.
+        $form->call('onMediaSelected', true, [[
+            'path' => $picked,
+            'mimeType' => 'image/png',
+            'extension' => 'png',
+            'type' => 'image',
+        ]]);
+
+        $this->assertNotNull($form->get('pendingCover'), 'La foto tiene que quedar guardada.');
+
+        $cover = $form->get('pendingCover');
+        (new PhotoStore)->forget($cover['id']);
+        File::delete($picked);
+    }
 }

@@ -1123,7 +1123,16 @@ final class RecipeForm extends NativeComponent
             return;
         }
 
-        $path = is_string($files[0] ?? null) ? $files[0] : null;
+        // El plugin entrega objetos, no strings:
+        // { path, mimeType, extension, type, takenAt? } (ver ListDetail, que ya
+        // lo hacía bien). Asumir `is_string($files[0])` descartaba toda foto
+        // elegida sin ningún error visible.
+        $first = $files[0] ?? null;
+        $path = is_array($first) ? ($first['path'] ?? null) : $first;
+
+        if (! is_string($path)) {
+            $path = null;
+        }
 
         if ($path === null || ! File::exists($path)) {
             return;
