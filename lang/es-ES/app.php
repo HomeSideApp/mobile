@@ -243,7 +243,7 @@ return [
         'cover' => 'Foto de portada',
         'pick_photo' => 'Elegir foto',
         'uploading' => 'Subiendo…',
-        'photo_hint' => 'Guardá la receta antes de subir la foto.',
+        'photo_hint' => 'Se sube sola cuando guardás la receta.',
         'photo_saved' => 'Foto actualizada.',
         'save_before_photo' => 'Primero guardá la receta y después subí la foto.',
         'photo_too_large' => 'La foto es demasiado grande.',

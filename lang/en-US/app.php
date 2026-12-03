@@ -241,7 +241,7 @@ return [
         'cover' => 'Cover photo',
         'pick_photo' => 'Choose photo',
         'uploading' => 'Uploading…',
-        'photo_hint' => 'Save the recipe before uploading the photo.',
+        'photo_hint' => 'It uploads by itself when you save the recipe.',
         'photo_saved' => 'Photo updated.',
         'save_before_photo' => 'Save the recipe first, then upload the photo.',
         'photo_too_large' => 'The photo is too large.',
