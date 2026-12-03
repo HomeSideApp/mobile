@@ -156,6 +156,7 @@ return [
     ],
 
     'recipes' => [
+        'saved_offline' => 'Guardada sin conexión. Se sube sola cuando vuelvas a estar en línea.',
         'review' => 'Vista previa',
         'servings_value' => ':count porciones',
         'minutes_value' => ':count min',

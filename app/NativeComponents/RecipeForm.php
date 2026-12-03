@@ -6,6 +6,7 @@ use App\Exceptions\HomesideException;
 use App\Services\Homeside\RecipesService;
 use App\Services\Media\GalleryPicker;
 use App\Services\Media\RecipeImageCache;
+use App\Services\Offline\Outbox;
 use App\Services\Recipes\CooklangRuns;
 use App\Services\Settings\LocaleService;
 use HomeSide\RecipeFormats\Cooklang\Parser;
@@ -878,8 +879,23 @@ final class RecipeForm extends NativeComponent
                 ? $service->update((string) $this->recipeId, $payload)
                 : $service->create($payload, (string) Str::uuid());
         } catch (HomesideException $exception) {
-            $this->error = $exception->getMessage();
             $this->saving = false;
+
+            // Crear una receta que el usuario acaba de escribir no puede
+            // depender de tener red: si el fallo es de los que se arreglan
+            // reintentando, la receta queda encolada con su payload completo y
+            // el push la sube sola, con clave de idempotencia para no duplicar.
+            if ($this->recipeId === null || $this->recipeId === '') {
+                if ($exception->isRetryable()) {
+                    $this->queueForLater($payload);
+                    $this->notice = __('app.recipes.saved_offline');
+                    $this->navigate('/recipes');
+
+                    return;
+                }
+            }
+
+            $this->error = $exception->getMessage();
 
             return;
         }
@@ -893,6 +909,25 @@ final class RecipeForm extends NativeComponent
         } else {
             $this->back();
         }
+    }
+
+    /**
+     * Deja la receta en la cola de escrituras pendientes. El payload entero vive
+     * ahí, así que cerrar la app o perder la conexión no la borra; el push la
+     * replaya con la misma clave de idempotencia si el servidor ya la había
+     * creado antes del corte.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function queueForLater(array $payload): void
+    {
+        (new Outbox)->enqueue(
+            'post',
+            '/recipes',
+            $payload,
+            entity: 'recipe',
+            entityId: (string) Str::uuid(),
+        );
     }
 
     /**

@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\OutboxEntry;
 use App\NativeComponents\RecipeForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Native\Mobile\Testing\Native;
 use Native\Mobile\Testing\TestableComponent;
@@ -399,5 +401,35 @@ class RecipeFormFieldsTest extends TestCase
         $form->assertSee('4 porciones');
         $form->assertSee('30 min');
         $form->assertSee('medium');
+    }
+
+    public function test_a_recipe_written_without_network_is_queued_instead_of_lost(): void
+    {
+        $form = $this->form();
+
+        $this->fakeHttp(['*/api/v1/recipes' => fn () => throw new ConnectionException('sin red')]);
+
+        $form->call('save');
+
+        $entry = OutboxEntry::query()->where('entity', 'recipe')->firstOrFail();
+
+        $this->assertSame('post', $entry->op);
+        // El outbox normaliza al contrato de `/sync/push`, que usa `/v1/...`.
+        $this->assertSame('/v1/recipes', $entry->path);
+        $this->assertSame('Tortilla', $entry->body()['name']);
+        $this->assertSame(['patatas', 'cebolla'], array_column($entry->body()['ingredients'], 'name'));
+        $this->assertSame('', (string) $form->get('error'), 'Sin red no es un error del usuario.');
+    }
+
+    public function test_a_rejected_recipe_is_not_queued(): void
+    {
+        $form = $this->form();
+
+        $this->fakeHttp(['*/api/v1/recipes' => Http::response(['code' => 'validation_failed', 'message' => 'Nombre inválido'], 422)]);
+
+        $form->call('save');
+
+        $this->assertSame(0, OutboxEntry::query()->count(), 'Un rechazo no se reintenta solo.');
+        $this->assertNotSame('', (string) $form->get('error'));
     }
 }

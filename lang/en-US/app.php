@@ -154,6 +154,7 @@ return [
     ],
 
     'recipes' => [
+        'saved_offline' => 'Saved offline. It uploads by itself when you are back online.',
         'review' => 'Preview',
         'servings_value' => ':count servings',
         'minutes_value' => ':count min',
