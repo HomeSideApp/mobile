@@ -84,7 +84,6 @@
                         :label="$uploading ? __('app.recipes.uploading') : __('app.recipes.pick_photo')"
                         variant="secondary"
                         class="w-full"
-                        :disabled="$uploading"
                         @press="pickCover"
                     />
                     <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.recipes.photo_hint') }}</native:text>

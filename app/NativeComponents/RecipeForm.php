@@ -1083,7 +1083,11 @@ final class RecipeForm extends NativeComponent
         $this->pickingStepPhoto = $index;
 
         try {
-            (new GalleryPicker)->pickImage();
+            if (! (new GalleryPicker)->pickImage()) {
+                $this->uploading = false;
+                $this->pickingStepPhoto = null;
+                $this->error = __('app.recipes.photo_unavailable');
+            }
         } catch (HomesideException $exception) {
             $this->uploading = false;
             $this->pickingStepPhoto = null;
@@ -1098,7 +1102,12 @@ final class RecipeForm extends NativeComponent
         $this->pickingStepPhoto = null;
 
         try {
-            (new GalleryPicker)->pickImage();
+            if (! (new GalleryPicker)->pickImage()) {
+                $this->uploading = false;
+                $this->error = __('app.recipes.photo_unavailable');
+
+                return;
+            }
         } catch (HomesideException $exception) {
             $this->uploading = false;
             $this->error = $exception->getMessage();

@@ -472,7 +472,9 @@ class RecipeFormFieldsTest extends TestCase
         File::put($picked, "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01");
 
         $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
-        $form->call('pickStepPhoto', 0);
+        // El picker nativo no existe en el harness: se simula el paso previo
+        // (que el componente sepa qué paso está esperando la foto).
+        $form->set('pickingStepPhoto', 0);
         $form->call('onMediaSelected', true, [$picked]);
 
         $this->assertArrayHasKey(0, $form->get('pendingStepPhotos'));
@@ -508,7 +510,7 @@ class RecipeFormFieldsTest extends TestCase
         $form->call('setStepDescription', 1, 'Paso con foto');
 
         $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
-        $form->call('pickStepPhoto', 1);
+        $form->set('pickingStepPhoto', 1);
         $form->call('onMediaSelected', true, [$picked]);
 
         $this->fakeHttp([
@@ -525,5 +527,27 @@ class RecipeFormFieldsTest extends TestCase
 
         (new PhotoStore)->forget($entry->body()['photo_id']);
         File::delete($picked);
+    }
+
+    public function test_a_picker_that_cannot_open_leaves_the_screen_usable(): void
+    {
+        $form = $this->form();
+
+        // Sin el plugin nativo, `pickImage()` devuelve false: la pantalla no
+        // puede quedarse en "subiendo" esperando un evento que nunca llega.
+        $form->call('pickCover');
+
+        $this->assertFalse((bool) $form->get('uploading'));
+        $this->assertNotSame('', (string) $form->get('error'));
+    }
+
+    public function test_a_step_picker_that_cannot_open_does_not_keep_the_step_selected(): void
+    {
+        $form = $this->form();
+
+        $form->call('pickStepPhoto', 0);
+
+        $this->assertFalse((bool) $form->get('uploading'));
+        $this->assertNull($form->get('pickingStepPhoto'));
     }
 }
