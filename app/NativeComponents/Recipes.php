@@ -63,6 +63,11 @@ final class Recipes extends NativeComponent
         $this->loading = true;
         $this->error = null;
 
+        // Las pendientes se leen antes de tocar la red: si la lista falla por
+        // falta de conexión, es justo cuando el usuario necesita ver la receta
+        // que dejó guardada. Dentro del try, la excepción se llevaba la lista.
+        $queued = $this->queuedRecipes();
+
         try {
             $households = app(HouseholdsService::class);
             $this->activeHouseholdId = $households->activeId();
@@ -75,7 +80,7 @@ final class Recipes extends NativeComponent
             // y no verlas acá es lo que hace dudar de si se guardaron. Se muestran
             // primero, sin id: no se abren hasta que el push las cree.
             $this->personal = array_merge(
-                $this->queuedRecipes(),
+                $queued,
                 array_map(
                     fn (array $recipe): array => $this->normalize($recipe, $images),
                     $service->personal(),
@@ -91,6 +96,7 @@ final class Recipes extends NativeComponent
         } catch (HomesideException $exception) {
             $this->needsLogin = $exception->requiresLogin();
             $this->error = $exception->getMessage();
+            $this->personal = $queued;
         } finally {
             $this->loading = false;
         }

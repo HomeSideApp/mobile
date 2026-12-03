@@ -9,6 +9,7 @@ use App\NativeComponents\RecipeForm;
 use App\NativeComponents\RecipeImport;
 use App\NativeComponents\Recipes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Native\Mobile\Testing\Native;
@@ -219,6 +220,31 @@ class RecipesScreenTest extends TestCase
         $component->assertSee('Pendiente de subir');
 
         // ...y no se abre: todavía no tiene id en el servidor.
+        $this->assertNull($component->get('personal')[0]['id']);
+    }
+
+    public function test_a_queued_recipe_is_still_listed_when_the_server_cannot_be_reached(): void
+    {
+        $this->connect();
+
+        // Sin conexión: la petición de la lista explota.
+        $this->fakeHttp(['*/api/v1/*' => fn () => throw new ConnectionException('sin red')]);
+
+        OutboxEntry::query()->create([
+            'op' => 'post',
+            'path' => '/v1/recipes',
+            'payload' => json_encode(['name' => 'Tortilla sin red']),
+            'idempotency_key' => (string) Str::uuid(),
+            'entity' => 'recipe',
+            'entity_id' => 'pendiente-2',
+            'attempts' => 0,
+            'state' => 'pending',
+            'created_at' => now()->toIso8601String(),
+        ]);
+
+        $component = Native::test(Recipes::class, platform: 'android');
+
+        $component->assertSee('Tortilla sin red');
         $this->assertNull($component->get('personal')[0]['id']);
     }
 }
