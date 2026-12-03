@@ -164,8 +164,13 @@ final class SyncEngine
         $failed = 0;
 
         while (true) {
+            // Las fotos no viajan por este contrato: /sync/push lleva JSON y
+            // una foto es multipart. Las sube PhotoUploader sobre la misma cola.
             $entries = OutboxEntry::query()
                 ->where('state', 'pending')
+                // Ojo con el NULL: `entity != 'recipe_photo'` descarta las filas sin
+                // entidad (las listas las encolan así) porque NULL != x es NULL.
+                ->where(fn ($query) => $query->whereNull('entity')->orWhere('entity', '!=', 'recipe_photo'))
                 ->orderBy('id')
                 ->limit(self::BATCH_SIZE)
                 ->get();
