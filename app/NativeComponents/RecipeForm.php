@@ -120,7 +120,7 @@ final class RecipeForm extends NativeComponent
         }
 
         $this->ingredients = [['name' => '', 'quantity' => '', 'unit' => '']];
-        $this->steps = [['description' => '']];
+        $this->steps = [['description' => '', 'section' => '']];
 
         // Desde el importador o el generador llega un borrador ya normalizado,
         // pasado por `navigate()`: eso es navigation data, no un parámetro de
@@ -291,7 +291,7 @@ final class RecipeForm extends NativeComponent
         }
 
         if ($this->steps === []) {
-            $this->steps = [['description' => '']];
+            $this->steps = [['description' => '', 'section' => '']];
         }
     }
 
@@ -841,7 +841,7 @@ final class RecipeForm extends NativeComponent
 
     public function addStep(): void
     {
-        $this->steps[] = ['description' => ''];
+        $this->steps[] = ['description' => '', 'section' => ''];
     }
 
     public function removeStep(int $index): void
@@ -850,7 +850,7 @@ final class RecipeForm extends NativeComponent
         $this->steps = array_values($this->steps);
 
         if ($this->steps === []) {
-            $this->steps = [['description' => '']];
+            $this->steps = [['description' => '', 'section' => '']];
         }
     }
 

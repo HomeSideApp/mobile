@@ -232,7 +232,7 @@
                             </native:pressable>
                             @if (count($this->sectionOptions()) > 1)
                                 <native:select
-                                    :value="$this->sectionLabel($step['section'])"
+                                    :value="$this->sectionLabel($step['section'] ?? '')"
                                     :options="$this->sectionOptions()"
                                     @change="setStepSection({{ $index }})"
                                 />

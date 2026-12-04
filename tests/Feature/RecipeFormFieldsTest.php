@@ -574,4 +574,20 @@ class RecipeFormFieldsTest extends TestCase
         (new PhotoStore)->forget($cover['id']);
         File::delete($picked);
     }
+
+    public function test_adding_a_section_does_not_break_steps_without_one(): void
+    {
+        $form = $this->form();
+        $form->set('step', 3);
+
+        // El selector de sección recién aparece cuando hay más de una opción, y
+        // ahí lee `$step['section']`: los pasos creados no traen esa clave.
+        $form->call('addSection');
+        $form->call('setSectionName', 0, 'Relleno');
+        $form->call('addStep');
+
+        $form->assertSee('Sin sección');
+        $this->assertSame('', $form->get('steps')[0]['section']);
+        $this->assertSame('', $form->get('steps')[1]['section']);
+    }
 }
