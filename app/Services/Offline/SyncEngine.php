@@ -170,7 +170,11 @@ final class SyncEngine
                 ->where('state', 'pending')
                 // Ojo con el NULL: `entity != 'recipe_photo'` descarta las filas sin
                 // entidad (las listas las encolan así) porque NULL != x es NULL.
-                ->where(fn ($query) => $query->whereNull('entity')->orWhere('entity', '!=', 'recipe_photo'))
+                // Fotos (multipart) y recetas (fuera de la lista blanca del lote)
+                // las suben sus propios servicios sobre esta misma cola.
+                ->where(fn ($query) => $query
+                    ->whereNull('entity')
+                    ->orWhereNotIn('entity', ['recipe_photo', 'recipe']))
                 ->orderBy('id')
                 ->limit(self::BATCH_SIZE)
                 ->get();

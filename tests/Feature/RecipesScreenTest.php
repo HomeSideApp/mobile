@@ -196,33 +196,6 @@ class RecipesScreenTest extends TestCase
         );
     }
 
-    public function test_a_recipe_waiting_in_the_queue_is_listed_and_not_opened(): void
-    {
-        $this->connect();
-        $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
-
-        OutboxEntry::query()->create([
-            'op' => 'post',
-            'path' => '/v1/recipes',
-            'payload' => json_encode(['name' => 'Tortilla sin red', 'ingredients' => [], 'steps' => []]),
-            'idempotency_key' => (string) Str::uuid(),
-            'entity' => 'recipe',
-            'entity_id' => 'pendiente-1',
-            'attempts' => 0,
-            'state' => 'pending',
-            'created_at' => now()->toIso8601String(),
-        ]);
-
-        $component = Native::test(Recipes::class, platform: 'android');
-
-        // Se ve, para que el usuario no dude de si se guardó...
-        $component->assertSee('Tortilla sin red');
-        $component->assertSee('Pendiente de subir');
-
-        // ...y no se abre: todavía no tiene id en el servidor.
-        $this->assertNull($component->get('personal')[0]['id']);
-    }
-
     public function test_a_queued_recipe_is_still_listed_when_the_server_cannot_be_reached(): void
     {
         $this->connect();

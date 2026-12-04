@@ -7,6 +7,7 @@ use App\Models\OutboxEntry;
 use App\Services\Homeside\HouseholdsService;
 use App\Services\Homeside\RecipesService;
 use App\Services\Media\RecipeImageCache;
+use App\Services\Offline\RecipeUploader;
 use App\Services\Settings\LocaleService;
 use App\Support\Concerns\HasHouseholdSwitcher;
 use Illuminate\View\View;
@@ -66,6 +67,14 @@ final class Recipes extends NativeComponent
         // Las pendientes se leen antes de tocar la red: si la lista falla por
         // falta de conexión, es justo cuando el usuario necesita ver la receta
         // que dejó guardada. Dentro del try, la excepción se llevaba la lista.
+        // Antes de leer, intentar subir lo que quedó esperando: si hay red, la
+        // receta aparece ya creada en vez de como pendiente.
+        try {
+            (new RecipeUploader(new RecipesService))->run();
+        } catch (\Throwable) {
+            // El listado no puede romperse por el reintento.
+        }
+
         $queued = $this->queuedRecipes();
 
         try {
