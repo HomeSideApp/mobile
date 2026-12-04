@@ -247,4 +247,28 @@ class RecipesScreenTest extends TestCase
         $component->assertSee('Tortilla sin red');
         $this->assertNull($component->get('personal')[0]['id']);
     }
+
+    public function test_a_recipe_that_failed_to_upload_is_still_visible(): void
+    {
+        $this->connect();
+        $this->fakeHttp(['*/api/v1/*' => Http::response(['data' => []])]);
+
+        OutboxEntry::query()->create([
+            'op' => 'post',
+            'path' => '/v1/recipes',
+            'payload' => json_encode(['name' => 'Tortilla rechazada']),
+            'idempotency_key' => (string) Str::uuid(),
+            'entity' => 'recipe',
+            'entity_id' => 'fallida-1',
+            'attempts' => 1,
+            'state' => 'failed',
+            'last_error' => '{"code":"sync_operation_not_allowed"}',
+            'created_at' => now()->toIso8601String(),
+        ]);
+
+        $component = Native::test(Recipes::class, platform: 'android');
+
+        $component->assertSee('Tortilla rechazada');
+        $component->assertSee('No se pudo subir');
+    }
 }

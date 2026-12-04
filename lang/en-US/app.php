@@ -154,6 +154,7 @@ return [
     ],
 
     'recipes' => [
+        'upload_failed' => 'Could not upload',
         'photo_unavailable' => 'We could not open the gallery.',
         'queued' => 'Waiting to upload',
         'saved_offline' => 'Saved offline. It uploads by itself when you are back online.',

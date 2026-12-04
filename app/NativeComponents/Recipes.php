@@ -113,7 +113,9 @@ final class Recipes extends NativeComponent
 
         $entries = OutboxEntry::query()
             ->where('entity', 'recipe')
-            ->where('state', 'pending')
+            // También las fallidas: una receta que no pudo subir no puede
+            // desaparecer del listado. El usuario la escribió y tiene que verla.
+            ->whereIn('state', ['pending', 'failed'])
             ->orderByDesc('id')
             ->get();
 
@@ -135,7 +137,9 @@ final class Recipes extends NativeComponent
                 // La fila pinta `time` como la línea de meta: ahí se dice que
                 // está esperando, que es lo único relevante de una receta que
                 // todavía no existe en el servidor.
-                'time' => __('app.recipes.queued'),
+                'time' => $entry->state === 'failed'
+                    ? __('app.recipes.upload_failed')
+                    : __('app.recipes.queued'),
                 'servings' => is_numeric($body['servings'] ?? null) ? (int) $body['servings'] : null,
                 'difficulty' => is_string($body['difficulty'] ?? null) ? $body['difficulty'] : null,
             ];
