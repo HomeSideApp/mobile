@@ -155,6 +155,16 @@ final class Lists extends NativeComponent
 
         $this->needsLogin = false;
 
+        // Pintar el espejo primero: entrar a Listas no puede depender de la red.
+        // El hogar activo es el de la carga anterior, que es lo que el usuario
+        // ya estaba viendo.
+        $mirror = app(LocalStore::class)->all(LocalStore::LISTS);
+
+        if ($mirror !== []) {
+            $this->assignVisible($mirror);
+            $this->loading = false;
+        }
+
         $filters = ['perPage' => 100];
 
         if (trim($this->search) !== '') {
@@ -201,32 +211,43 @@ final class Lists extends NativeComponent
                 ];
             }
 
-            $search = mb_strtolower(trim($this->search));
-            $visible = array_values(array_filter($all, function (array $list) use ($search): bool {
-                if ($search === '') {
-                    return true;
-                }
-
-                return str_contains(mb_strtolower((string) ($list['name'] ?? '')), $search);
-            }));
-
-            $this->personal = $this->normalizeLists(array_values(array_filter(
-                $visible,
-                fn (array $list): bool => ($list['household_id'] ?? null) === null,
-            )));
-
-            $this->householdLists = $this->activeHouseholdId !== null
-                ? $this->normalizeLists(array_values(array_filter(
-                    $visible,
-                    fn (array $list): bool => ($list['household_id'] ?? null) === $this->activeHouseholdId,
-                )))
-                : [];
+            $this->assignVisible($all);
         } catch (HomesideException $exception) {
             $this->needsLogin = $exception->requiresLogin();
             $this->error = $exception->getMessage();
         } finally {
             $this->loading = false;
         }
+    }
+
+    /**
+     * Aplica la búsqueda y reparte las listas entre personales y del hogar.
+     *
+     * @param  array<int, array<string, mixed>>  $all
+     */
+    private function assignVisible(array $all): void
+    {
+        $search = mb_strtolower(trim($this->search));
+
+        $visible = array_values(array_filter($all, function (array $list) use ($search): bool {
+            if ($search === '') {
+                return true;
+            }
+
+            return str_contains(mb_strtolower((string) ($list['name'] ?? '')), $search);
+        }));
+
+        $this->personal = $this->normalizeLists(array_values(array_filter(
+            $visible,
+            fn (array $list): bool => ($list['household_id'] ?? null) === null,
+        )));
+
+        $this->householdLists = $this->activeHouseholdId !== null
+            ? $this->normalizeLists(array_values(array_filter(
+                $visible,
+                fn (array $list): bool => ($list['household_id'] ?? null) === $this->activeHouseholdId,
+            )))
+            : [];
     }
 
     /**
