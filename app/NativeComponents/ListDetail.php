@@ -427,8 +427,27 @@ final class ListDetail extends NativeComponent
             'quantity' => 1,
         ];
 
+        // La fila entra al espejo y se pinta ANTES de hablar con el servidor: el
+        // gesto no espera a la red. Si el POST sale bien, WriteThrough escribe la
+        // fila del servidor encima; si no hay red, queda como pendiente, que es
+        // exactamente el estado que ya sabía manejar.
+        app(LocalStore::class)->put(LocalStore::LIST_ITEMS, [
+            'id' => $clientId,
+            'list_id' => $this->listId,
+            'product_id' => $productId,
+            'custom_name' => $product['name'] ?? null,
+            'icon' => $product['icon'] ?? null,
+            'quantity' => 1,
+            'is_checked' => false,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+
+        $this->busy = false;
+        $this->clearSearch();
+        $this->refreshFromMirror();
+
         try {
-            $applied = app(WriteThrough::class)->run(
+            app(WriteThrough::class)->run(
                 'post',
                 $this->itemsPath(),
                 $payload,
@@ -438,30 +457,11 @@ final class ListDetail extends NativeComponent
             );
         } catch (HomesideException $exception) {
             $this->error = $exception->getMessage();
-            $this->busy = false;
-
-            return;
         }
 
-        if (! $applied) {
-            // Sin red: la fila optimista entra al espejo para que se vea ya.
-            app(LocalStore::class)->put(LocalStore::LIST_ITEMS, [
-                'id' => $clientId,
-                'list_id' => $this->listId,
-                'product_id' => $productId,
-                'custom_name' => $product['name'] ?? null,
-                'icon' => $product['icon'] ?? null,
-                'quantity' => 1,
-                'is_checked' => false,
-                'updated_at' => now()->toIso8601String(),
-            ]);
+        $this->pendingCount = app(Outbox::class)->pending();
+        $this->offline = $this->offline || $this->pendingCount > 0;
 
-            $this->pendingCount = app(Outbox::class)->pending();
-            $this->offline = true;
-        }
-
-        $this->busy = false;
-        $this->clearSearch();
         $this->refreshFromMirror();
     }
 
