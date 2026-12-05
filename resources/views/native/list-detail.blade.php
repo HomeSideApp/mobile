@@ -23,7 +23,7 @@
                     </native:row>
                 @endif
 
-                @if ($pendingCount > 0)
+                @if ($showPending)
                     <native:row class="w-full items-center gap-2 rounded-lg bg-theme-surface-variant px-3 py-2">
                         <native:icon ios="arrow.triangle.2.circlepath" android="sync" :size="16" class="text-theme-on-surface-variant" />
                         <native:text class="flex-1 text-xs text-theme-on-surface-variant">

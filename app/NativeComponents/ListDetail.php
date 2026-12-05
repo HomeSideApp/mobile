@@ -1315,11 +1315,42 @@ final class ListDetail extends NativeComponent
         ];
     }
 
+    /**
+     * Histéresis del aviso de pendientes: aparece sólo si la cola lleva un rato
+     * con algo —lo normal es que se vacíe en menos de un segundo— y, una vez
+     * visible, se queda un mínimo para no desaparecer en el mismo frame.
+     */
+    public bool $showPending = false;
+
+    public int $pendingSince = 0;
+
+    public int $pendingVisibleUntil = 0;
+
+    /** Segundos que la cola tiene que llevar pendiente antes de avisar. */
+    private const int PENDING_SHOW_AFTER = 5;
+
+    /** Segundos mínimos en pantalla una vez que apareció. */
+    private const int PENDING_MIN_VISIBLE = 3;
+
     public function render(): View
     {
         // El contador se lee del outbox en cada pintada: si la tarea asíncrona
         // que empuja la cola no llega a correr, el número no queda viejo.
-        $this->pendingCount = app(Outbox::class)->pending();
+        $count = app(Outbox::class)->pending();
+        $this->pendingCount = $count;
+        $now = now()->getTimestamp();
+
+        if ($count > 0) {
+            $this->pendingSince = $this->pendingSince === 0 ? $now : $this->pendingSince;
+            $this->showPending = $now - $this->pendingSince >= self::PENDING_SHOW_AFTER;
+
+            if ($this->showPending) {
+                $this->pendingVisibleUntil = $now + self::PENDING_MIN_VISIBLE;
+            }
+        } else {
+            $this->pendingSince = 0;
+            $this->showPending = $now < $this->pendingVisibleUntil;
+        }
 
         return view('native.list-detail');
     }
