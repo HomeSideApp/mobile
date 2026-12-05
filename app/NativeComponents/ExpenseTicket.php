@@ -11,8 +11,10 @@ use App\Services\Offline\PendingImports;
 use App\Support\Money;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Native\Mobile\Attributes\On;
 use Native\Mobile\Attributes\Poll;
 use Native\Mobile\Edge\NativeComponent;
+use Native\Mobile\Events\Gallery\MediaSelected;
 
 /**
  * Ticket con OCR: elegir la foto, subirla, esperar el reconocimiento y confirmar.
@@ -79,6 +81,12 @@ final class ExpenseTicket extends NativeComponent
         }
     }
 
+    /**
+     * El picker devuelve el resultado por evento, no por retorno: sin este
+     * listener el nativo despacha y la pantalla no se entera, que se ve
+     * exactamente como "el botón no hace nada".
+     */
+    #[On(MediaSelected::class)]
     public function onMediaSelected(bool $success = false, array $files = []): void
     {
         if (! $success || $files === []) {
