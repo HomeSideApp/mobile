@@ -99,6 +99,17 @@ final class Expenses extends NativeComponent
                 }
             }
 
+            // El espejo primero: los movimientos ya descargados se pintan sin
+            // esperar a la red. Los totales sí necesitan el servidor, así que
+            // llegan después y no bloquean la lectura.
+            $store = app(LocalStore::class);
+            $cached = $store->all(LocalStore::TRANSACTIONS);
+
+            if ($cached !== []) {
+                $this->movements = $this->filterCached($cached, $householdId);
+                $this->loading = false;
+            }
+
             $economy = new EconomyService;
             $overview = $economy->overview($householdId);
 
@@ -119,9 +130,6 @@ final class Expenses extends NativeComponent
                     : (string) __('app.expenses.no_place'),
                 'total' => Money::format((int) ($place['total_minor'] ?? 0), $this->currency),
             ], array_slice(array_values(array_filter($places, 'is_array')), 0, 5));
-
-            $store = app(LocalStore::class);
-            $cached = $store->all(LocalStore::TRANSACTIONS);
 
             $movements = $cached !== []
                 ? $this->filterCached($cached, $householdId)

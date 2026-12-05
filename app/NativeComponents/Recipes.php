@@ -100,6 +100,15 @@ final class Recipes extends NativeComponent
                 ),
             );
 
+            // El alta de las pendientes se intenta DESPUÉS de pintar: si hay
+            // recetas en la cola, cada una es una llamada más y no puede estar
+            // en el camino de la primera pintura.
+            try {
+                (new RecipeUploader(new RecipesService))->run();
+            } catch (\Throwable) {
+                // El listado no puede romperse por el reintento.
+            }
+
             $this->household = $this->activeHouseholdId !== null
                 ? array_map(
                     fn (array $recipe): array => $this->normalize($recipe, $images),
