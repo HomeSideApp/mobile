@@ -1379,7 +1379,7 @@
             "dist": {
                 "type": "path",
                 "url": "/packages/nativephp-network",
-                "reference": "49c0b66c4edb7b94cc62a8665391b78c3ef89088"
+                "reference": "5eee029374527523c2ef0d0cd814d38e302996cd"
             },
             "require": {
                 "illuminate/support": "^12.0|^13.0",
