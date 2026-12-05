@@ -27,7 +27,7 @@
                     <native:row class="w-full items-center gap-2 rounded-lg bg-theme-surface-variant px-3 py-2">
                         <native:icon ios="arrow.triangle.2.circlepath" android="sync" :size="16" class="text-theme-on-surface-variant" />
                         <native:text class="flex-1 text-xs text-theme-on-surface-variant">
-                            {{ __('app.offline.pending', ['count' => $pendingCount]) }}
+                            {{ trans_choice('app.offline.pending', $pendingCount, ['count' => $pendingCount]) }}
                         </native:text>
                     </native:row>
                 @endif
@@ -153,7 +153,7 @@
                 @if (! $loading && count($pending) > 0)
                     <native:row class="w-full items-center gap-2">
                         <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">
-                            {{ __('app.list_detail.pending', ['count' => count($pending)]) }}
+                            {{ trans_choice('app.list_detail.pending', count($pending), ['count' => count($pending)]) }}
                         </native:text>
                         <native:spacer />
                         <native:text class="text-[10px] text-theme-on-surface-variant">
@@ -165,7 +165,7 @@
                         {{-- Un rechazo no se reintenta solo: se avisa y se ofrece. --}}
                         <native:column class="w-full gap-2 rounded-lg border border-theme-destructive p-3">
                             <native:text class="text-sm font-semibold text-theme-destructive">
-                                {{ __('app.list_detail.failed_notice', ['count' => count(array_filter($pending, fn (array $item): bool => $item['failed']))]) }}
+                                {{ trans_choice('app.list_detail.failed_notice', count(array_filter($pending, fn (array $item): bool => $item['failed'])), ['count' => count(array_filter($pending, fn (array $item): bool => $item['failed']))]) }}
                             </native:text>
                             <native:text class="text-xs text-theme-on-surface-variant">
                                 {{ __('app.list_detail.failed_hint') }}

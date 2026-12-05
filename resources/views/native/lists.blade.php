@@ -8,7 +8,7 @@
                 <native:row class="w-full items-center gap-2 rounded-lg bg-theme-surface-variant px-3 py-2">
                     <native:icon ios="arrow.triangle.2.circlepath" android="sync_problem" :size="16" class="text-theme-on-surface-variant" />
                     <native:text class="flex-1 text-xs text-theme-on-surface-variant">
-                        {{ $pendingCount > 0 ? __('app.offline.pending', ['count' => $pendingCount]) : __('app.offline.offline') }}
+                        {{ $pendingCount > 0 ? trans_choice('app.offline.pending', $pendingCount, ['count' => $pendingCount]) : __('app.offline.offline') }}
                     </native:text>
                 </native:row>
             @endif
