@@ -426,7 +426,8 @@ return [
 
     'offline' => [
         'offline' => 'Sin conexión. Estás viendo lo que ya se descargó.',
-        'pending' => '{1} Sin conexión · 1 cambio sin subir|[2,*] Sin conexión · :count cambios sin subir',
+        // Sin "sin conexión": este aviso es sólo sobre lo que falta subir.
+        'pending' => '{1} 1 cambio sin subir|[2,*] :count cambios sin subir',
     ],
 
     'updates' => [

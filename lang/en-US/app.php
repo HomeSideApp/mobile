@@ -424,7 +424,8 @@ return [
 
     'offline' => [
         'offline' => 'No connection. You are seeing what was already downloaded.',
-        'pending' => '{1} No connection · 1 unsent change|[2,*] No connection · :count unsent changes',
+        // No "No connection": this notice is only about what is waiting to upload.
+        'pending' => '{1} 1 change waiting to upload|[2,*] :count changes waiting to upload',
     ],
 
     'updates' => [

@@ -10,13 +10,24 @@
                 </native:column>
             @else
 
-                @if ($offline || $pendingCount > 0)
-                    {{-- El usuario tiene que saber que está sin red y que hay cambios
-                         esperando: si no, el tilde parece no haberse guardado. --}}
+                {{-- Dos estados distintos, dos avisos distintos: “no hay red” y “hay
+                     cambios esperando” pueden darse juntos, pero no son lo mismo.
+                     Mezclarlos en un cartel hacía pensar que la app no se enteró del
+                     cambio cuando en realidad ya lo estaba subiendo. --}}
+                @if ($offline)
                     <native:row class="w-full items-center gap-2 rounded-lg bg-theme-surface-variant px-3 py-2">
-                        <native:icon ios="arrow.triangle.2.circlepath" android="sync_problem" :size="16" class="text-theme-on-surface-variant" />
+                        <native:icon ios="wifi.slash" android="wifi_off" :size="16" class="text-theme-on-surface-variant" />
                         <native:text class="flex-1 text-xs text-theme-on-surface-variant">
-                                {{ $pendingCount > 0 ? __('app.offline.pending', ['count' => $pendingCount]) : __('app.offline.offline') }}
+                            {{ __('app.offline.offline') }}
+                        </native:text>
+                    </native:row>
+                @endif
+
+                @if ($pendingCount > 0)
+                    <native:row class="w-full items-center gap-2 rounded-lg bg-theme-surface-variant px-3 py-2">
+                        <native:icon ios="arrow.triangle.2.circlepath" android="sync" :size="16" class="text-theme-on-surface-variant" />
+                        <native:text class="flex-1 text-xs text-theme-on-surface-variant">
+                            {{ __('app.offline.pending', ['count' => $pendingCount]) }}
                         </native:text>
                     </native:row>
                 @endif
