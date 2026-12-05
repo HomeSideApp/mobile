@@ -70,6 +70,10 @@ final class AppTabsLayout extends NativeLayout
             ->activeColor(theme('primary'))
             ->backgroundColor(theme('surface'))
             ->textColor(theme('on-surface-variant'))
+            // Con el default (4.9 oculta la barra al empujar), entrar a una
+            // lista te dejaba sin forma de saltar a otra tab: había que volver
+            // primero. La barra se queda.
+            ->hideOnPush(false)
             ->add(Tab::link((string) __('app.tabs.lists'), '/lists', ios: 'cart.fill', android: 'shopping_cart'))
             ->add(Tab::link((string) __('app.tabs.recipes'), '/recipes', ios: 'book.fill', android: 'menu_book'))
             ->add(Tab::link((string) __('app.tabs.economy'), '/expenses', ios: 'creditcard.fill', android: 'credit_card'))
