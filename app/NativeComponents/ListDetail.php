@@ -185,6 +185,14 @@ final class ListDetail extends NativeComponent
         $this->error = null;
 
         $images = new ItemImageCache;
+        $store = app(LocalStore::class);
+
+        // Primero se pinta el espejo: la pantalla responde en el acto y el
+        // usuario ve lo que ya tenía, en vez de esperar a la red para empezar a
+        // ver algo. Sincronizar es lo segundo, y vuelve a pintar con lo que
+        // llegue.
+        $this->paintList($store->find(LocalStore::LISTS, $this->listId), $store->itemsOf($this->listId), $images);
+        $this->loading = false;
 
         // Best effort: drena el outbox y trae el delta. Sin red sigue de largo
         // con lo que el espejo ya tenga.
@@ -195,7 +203,6 @@ final class ListDetail extends NativeComponent
 
         $this->failedItemIds = app(Outbox::class)->failedIds(LocalStore::LIST_ITEMS);
 
-        $store = app(LocalStore::class);
         $list = $store->find(LocalStore::LISTS, $this->listId);
         $items = $store->itemsOf($this->listId);
 
@@ -204,9 +211,8 @@ final class ListDetail extends NativeComponent
             try {
                 $list = (new ListsService)->show($this->listId, $this->householdId);
             } catch (HomesideException $exception) {
-                $this->needsLogin = $exception->requiresLogin();
+                $this->needsLogin = $this->needsLogin || $exception->requiresLogin();
                 $this->error = $exception->getMessage();
-                $this->loading = false;
 
                 return;
             }
@@ -214,6 +220,18 @@ final class ListDetail extends NativeComponent
             $items = is_array($list['items'] ?? null) ? $list['items'] : [];
         }
 
+        $this->paintList($list, $items, $images);
+        $this->loadCatalog();
+    }
+
+    /**
+     * Vuelca al estado de la pantalla lo que hay en el espejo.
+     *
+     * @param  array<string, mixed>|null  $list
+     * @param  array<int, array<string, mixed>>  $items
+     */
+    private function paintList(?array $list, array $items, ItemImageCache $images): void
+    {
         $this->name = is_string($list['name'] ?? null) && $list['name'] !== ''
             ? $list['name']
             : __('app.list_detail.title');
@@ -222,10 +240,6 @@ final class ListDetail extends NativeComponent
             array_map(fn (array $item): array => $this->normalizeItem($item, $images), $items),
             fn (array $item): bool => ! $item['checked'],
         ));
-
-        $this->loadCatalog();
-
-        $this->loading = false;
     }
 
     /**
