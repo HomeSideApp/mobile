@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "76550d8e0ddcfb91bc706a8a289fce3a",
+    "content-hash": "8184ddee5e72ed0f9fd9637004ab9633",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1376,9 +1376,9 @@
         {
             "name": "homeside/nativephp-network",
             "version": "dev-develop",
-            "dist": {
-                "type": "path",
-                "url": "/packages/nativephp-network",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/HomeSideApp/nativephp-network.git",
                 "reference": "5eee029374527523c2ef0d0cd814d38e302996cd"
             },
             "require": {
@@ -1390,6 +1390,7 @@
                 "laravel/pint": "^1.27",
                 "phpunit/phpunit": "^11.5|^12.0"
             },
+            "default-branch": true,
             "type": "nativephp-plugin",
             "extra": {
                 "laravel": {
@@ -1423,10 +1424,7 @@
                 "network",
                 "offline"
             ],
-            "transport-options": {
-                "symlink": false,
-                "relative": false
-            }
+            "time": "2026-12-05T17:13:01+00:00"
         },
         {
             "name": "homeside/recipe-formats",
