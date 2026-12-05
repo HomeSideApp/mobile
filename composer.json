@@ -105,14 +105,8 @@
             "url": "https://github.com/HomeSideApp/recipe-formats.git"
         },
         {
-            "type": "path",
-            "url": "/packages/nativephp-network",
-            "options": {
-                "symlink": false,
-                "versions": {
-                    "homeside/nativephp-network": "dev-develop"
-                }
-            }
+            "type": "git",
+            "url": "https://github.com/HomeSideApp/nativephp-network.git"
         }
     ]
 }
