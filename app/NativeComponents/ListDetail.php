@@ -446,22 +446,11 @@ final class ListDetail extends NativeComponent
         $this->clearSearch();
         $this->refreshFromMirror();
 
-        try {
-            app(WriteThrough::class)->run(
-                'post',
-                $this->itemsPath(),
-                $payload,
-                fn () => $lists->addItem($this->listId, $payload, $this->householdId),
-                LocalStore::LIST_ITEMS,
-                $clientId,
-            );
-        } catch (HomesideException $exception) {
-            $this->error = $exception->getMessage();
-        }
+        // Encolado: el POST lo manda el sync, no el gesto. El id ya es el final
+        // (uuid propio), así que el push no tiene que remapear nada.
+        app(Outbox::class)->enqueue('post', $this->itemsPath(), $payload, LocalStore::LIST_ITEMS, $clientId);
 
         $this->pendingCount = app(Outbox::class)->pending();
-        $this->offline = $this->offline || $this->pendingCount > 0;
-
         $this->refreshFromMirror();
     }
 
@@ -595,22 +584,13 @@ final class ListDetail extends NativeComponent
         $this->busy = false;
         $this->refreshFromMirror();
 
-        try {
-            app(WriteThrough::class)->run(
-                'put',
-                $this->itemPath($itemId),
-                $payload,
-                fn () => (new ListsService)->updateItem($this->listId, $itemId, $payload, $this->householdId),
-                LocalStore::LIST_ITEMS,
-                $itemId,
-            );
-        } catch (HomesideException $exception) {
-            $this->error = $exception->getMessage();
-        }
+        // El PUT no corre en el gesto: se encola y lo manda el sync. La fila ya
+        // está en el espejo, así que la pantalla no cambia cuando el servidor
+        // conteste; el push reconcilia con la respuesta por el mismo camino que
+        // cualquier escritura hecha sin conexión (incluido `stale_write`).
+        app(Outbox::class)->enqueue('put', $this->itemPath($itemId), $payload, LocalStore::LIST_ITEMS, $itemId);
 
         $this->pendingCount = app(Outbox::class)->pending();
-        $this->offline = $this->offline || $this->pendingCount > 0;
-
         $this->refreshFromMirror();
     }
 

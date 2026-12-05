@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\OutboxEntry;
 use App\NativeComponents\ListDetail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -173,9 +174,13 @@ class ListDetailTest extends TestCase
 
         Native::test(ListDetail::class, ['list' => 'list-1'])->call('toggle', 'item-1');
 
-        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/lists/list-1/items/item-1')
-            && $request->method() === 'PUT'
-            && $request['is_checked'] === true);
+        // El gesto ya no espera al servidor: deja la escritura en la cola y el
+        // push la manda (ver OfflineSyncTest para el camino de subida).
+        $entry = OutboxEntry::query()->where('entity', 'list_items')->firstOrFail();
+
+        $this->assertSame('put', $entry->op);
+        $this->assertSame('/v1/lists/list-1/items/item-1', $entry->path);
+        $this->assertTrue($entry->body()['is_checked']);
     }
 
     public function test_pressing_a_rendered_card_toggles_it(): void
@@ -187,8 +192,9 @@ class ListDetailTest extends TestCase
         Native::test(ListDetail::class, ['list' => 'list-1'])
             ->press('toggle("item-1")');
 
-        Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/lists/list-1/items/item-1')
-            && $request['is_checked'] === true);
+        $entry = OutboxEntry::query()->where('entity', 'list_items')->firstOrFail();
+
+        $this->assertTrue($entry->body()['is_checked']);
     }
 
     public function test_searching_the_catalog_returns_coloured_results(): void
@@ -216,9 +222,11 @@ class ListDetailTest extends TestCase
         Native::test(ListDetail::class, ['list' => 'list-1'])
             ->call('addProduct', 'product-3');
 
-        Http::assertSent(fn ($request): bool => $request->method() === 'POST'
-            && str_ends_with($request->url(), '/lists/list-1/items')
-            && $request['product_id'] === 'product-3');
+        $entry = OutboxEntry::query()->where('entity', 'list_items')->firstOrFail();
+
+        $this->assertSame('post', $entry->op);
+        $this->assertSame('/v1/lists/list-1/items', $entry->path);
+        $this->assertSame('product-3', $entry->body()['product_id']);
     }
 
     public function test_creating_a_missing_product_from_the_search(): void

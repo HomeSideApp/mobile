@@ -147,7 +147,7 @@ class ListDetailOfflineTest extends TestCase
         $component->assertSet('offline', true)->assertSet('error', null);
     }
 
-    public function test_with_signal_nothing_is_queued(): void
+    public function test_the_write_is_queued_even_with_signal(): void
     {
         $this->connect();
 
@@ -169,7 +169,9 @@ class ListDetailOfflineTest extends TestCase
 
         Native::test(ListDetail::class, ['list' => 'list-1'])->call('addProduct', 'product-1', 'Leche', 'milk');
 
-        $this->assertSame(0, app(Outbox::class)->pending());
+        // Con o sin señal, el gesto deja la escritura en la cola: el push es
+        // quien decide cuándo sale, y así el tap no espera a la red.
+        $this->assertSame(1, app(Outbox::class)->pending());
     }
 
     public function test_checking_an_item_without_signal_shows_it_and_queues_one_write(): void
