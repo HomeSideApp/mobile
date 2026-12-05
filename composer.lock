@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a4386284e23d97fccba297c3d6f9570e",
+    "content-hash": "76550d8e0ddcfb91bc706a8a289fce3a",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1372,6 +1372,61 @@
                 "updater"
             ],
             "time": "2026-11-19T21:54:09+00:00"
+        },
+        {
+            "name": "homeside/nativephp-network",
+            "version": "dev-develop",
+            "dist": {
+                "type": "path",
+                "url": "/packages/nativephp-network",
+                "reference": "49c0b66c4edb7b94cc62a8665391b78c3ef89088"
+            },
+            "require": {
+                "illuminate/support": "^12.0|^13.0",
+                "nativephp/mobile": "^4.9",
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.27",
+                "phpunit/phpunit": "^11.5|^12.0"
+            },
+            "type": "nativephp-plugin",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "HomeSide\\Network\\NetworkServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "HomeSide\\Network\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "HomeSide\\Network\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "HomeSide"
+                }
+            ],
+            "description": "Connectivity status and change events for NativePHP apps: know when the device is online, on which network, and run something when it comes back.",
+            "keywords": [
+                "connectivity",
+                "nativephp",
+                "network",
+                "offline"
+            ],
+            "transport-options": {
+                "symlink": false,
+                "relative": false
+            }
         },
         {
             "name": "homeside/recipe-formats",
@@ -9705,6 +9760,7 @@
     "minimum-stability": "stable",
     "stability-flags": {
         "homeside/apk-updater": 20,
+        "homeside/nativephp-network": 20,
         "homeside/recipe-formats": 20
     },
     "prefer-stable": true,

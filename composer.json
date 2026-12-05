@@ -17,7 +17,8 @@
         "nativephp/mobile-camera": "^1.1",
         "nativephp/mobile-share": "^1.1",
         "nativephp/mobile-ui": "^0.11",
-        "homeside/recipe-formats": "dev-develop"
+        "homeside/recipe-formats": "dev-develop",
+        "homeside/nativephp-network": "dev-develop"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -102,6 +103,16 @@
             "name": "recipe-formats",
             "type": "git",
             "url": "https://github.com/HomeSideApp/recipe-formats.git"
+        },
+        {
+            "type": "path",
+            "url": "/packages/nativephp-network",
+            "options": {
+                "symlink": false,
+                "versions": {
+                    "homeside/nativephp-network": "dev-develop"
+                }
+            }
         }
     ]
 }

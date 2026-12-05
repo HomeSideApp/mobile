@@ -42,6 +42,8 @@ class NativeServiceProvider extends ServiceProvider
             ApkUpdaterServiceProvider::class,
             CameraServiceProvider::class,
             ShareServiceProvider::class,
+            \HomeSide\Network\NetworkServiceProvider::class,
+        
 
         ];
     }
