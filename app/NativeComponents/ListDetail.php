@@ -452,6 +452,7 @@ final class ListDetail extends NativeComponent
 
         $this->pendingCount = app(Outbox::class)->pending();
         $this->refreshFromMirror();
+        $this->scheduleQueueDrain();
     }
 
     /**
@@ -461,6 +462,27 @@ final class ListDetail extends NativeComponent
      * servidor o escrita como optimista): bajar un delta acá sólo le suma
      * latencia al gesto más frecuente de la pantalla.
      */
+    /**
+     * Empuja la cola **fuera** del gesto.
+     *
+     * La pantalla ya está pintada, así que esto no retrasa nada visible, y al
+     * terminar se recalculan los avisos: antes el `push` sólo corría al volver a
+     * entrar, y el cartel de "pendiente de sincronizar" se quedaba en pantalla
+     * hasta salir y volver.
+     */
+    private function scheduleQueueDrain(): void
+    {
+        $this->async(static fn (): array => app(SyncEngine::class)->push())
+            ->finished(function ($result): void {
+                $this->pendingCount = app(Outbox::class)->pending();
+                $this->offline = false;
+            })
+            ->failed(function (): void {
+                $this->pendingCount = app(Outbox::class)->pending();
+                $this->offline = true;
+            });
+    }
+
     private function refreshFromMirror(): void
     {
         $store = app(LocalStore::class);
@@ -592,6 +614,7 @@ final class ListDetail extends NativeComponent
 
         $this->pendingCount = app(Outbox::class)->pending();
         $this->refreshFromMirror();
+        $this->scheduleQueueDrain();
     }
 
     // ── Acordeón de categorías ───────────────────────────────────────────
