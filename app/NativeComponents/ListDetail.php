@@ -580,8 +580,23 @@ final class ListDetail extends NativeComponent
             $payload['updated_at'] = $item['updated_at'];
         }
 
+        // El tildado se refleja en el espejo y se pinta ANTES de la red: es el
+        // gesto más repetido de la pantalla y no puede esperar un round-trip.
+        // El `updated_at` se deja como estaba a propósito: es la versión del
+        // servidor sobre la que se basa esta edición, y el push la manda para
+        // detectar escrituras viejas.
+        $store = app(LocalStore::class);
+        $cached = $store->find(LocalStore::LIST_ITEMS, $itemId);
+
+        if ($cached !== null) {
+            $store->put(LocalStore::LIST_ITEMS, [...$cached, 'is_checked' => $checked]);
+        }
+
+        $this->busy = false;
+        $this->refreshFromMirror();
+
         try {
-            $applied = app(WriteThrough::class)->run(
+            app(WriteThrough::class)->run(
                 'put',
                 $this->itemPath($itemId),
                 $payload,
@@ -591,30 +606,12 @@ final class ListDetail extends NativeComponent
             );
         } catch (HomesideException $exception) {
             $this->error = $exception->getMessage();
-            $this->busy = false;
-
-            return;
         }
 
-        if (! $applied) {
-            // Sin red: se refleja en el espejo **ya**, si no la pantalla no
-            // cambia y parece que el toque no hizo nada. El `updated_at` se
-            // deja como estaba a propósito: es la versión del servidor sobre la
-            // que se basa esta edición, y el push la manda para detectar
-            // escrituras viejas.
-            $store = app(LocalStore::class);
-            $cached = $store->find(LocalStore::LIST_ITEMS, $itemId);
+        $this->pendingCount = app(Outbox::class)->pending();
+        $this->offline = $this->offline || $this->pendingCount > 0;
 
-            if ($cached !== null) {
-                $store->put(LocalStore::LIST_ITEMS, [...$cached, 'is_checked' => $checked]);
-            }
-
-            $this->pendingCount = app(Outbox::class)->pending();
-            $this->offline = true;
-        }
-
-        $this->busy = false;
-        $this->load();
+        $this->refreshFromMirror();
     }
 
     // ── Acordeón de categorías ───────────────────────────────────────────
