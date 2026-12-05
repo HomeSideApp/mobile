@@ -462,7 +462,25 @@ final class ListDetail extends NativeComponent
 
         $this->busy = false;
         $this->clearSearch();
-        $this->load();
+        $this->refreshFromMirror();
+    }
+
+    /**
+     * Repinta desde el espejo, sin volver a sincronizar.
+     *
+     * Después de agregar un ítem la fila ya está en el espejo (aplicada por el
+     * servidor o escrita como optimista): bajar un delta acá sólo le suma
+     * latencia al gesto más frecuente de la pantalla.
+     */
+    private function refreshFromMirror(): void
+    {
+        $store = app(LocalStore::class);
+
+        $this->paintList(
+            $store->find(LocalStore::LISTS, $this->listId),
+            $store->itemsOf($this->listId),
+            new ItemImageCache,
+        );
     }
 
     public function createAndAdd(): void
@@ -533,7 +551,7 @@ final class ListDetail extends NativeComponent
 
         $this->busy = false;
         $this->clearSearch();
-        $this->load();
+        $this->refreshFromMirror();
     }
 
     // ── Pendientes ───────────────────────────────────────────────────────
