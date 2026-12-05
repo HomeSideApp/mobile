@@ -13,10 +13,10 @@
         "homeside/apk-updater": "dev-develop",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
-        "nativephp/mobile": "^4.7",
+        "nativephp/mobile": "^4.9",
         "nativephp/mobile-camera": "^1.1",
         "nativephp/mobile-share": "^1.1",
-        "nativephp/mobile-ui": "^0.10",
+        "nativephp/mobile-ui": "^0.11",
         "homeside/recipe-formats": "dev-develop"
     },
     "require-dev": {
