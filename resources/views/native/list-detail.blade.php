@@ -42,7 +42,7 @@
                     </native:pressable>
                     <native:spacer />
                     <native:text class="text-xs text-theme-on-surface-variant">
-                        {{ __('app.list_detail.pending_count', ['count' => count($pending)]) }}
+                        {{ trans_choice('app.list_detail.pending_count', count($pending), ['count' => count($pending)]) }}
                     </native:text>
                 </native:row>
 

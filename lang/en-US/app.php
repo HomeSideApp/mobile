@@ -355,7 +355,7 @@ return [
         'needs_login' => 'You need to sign in',
         'actions' => 'Actions',
         'rename' => 'Rename',
-        'pending_count' => ':count pending',
+        'pending_count' => '{1} :count pending|[2,*] :count pending',
         'search_placeholder' => 'Search a product…',
         'categories' => 'Categories',
         'pending_hint' => 'Tap to check · hold to edit',

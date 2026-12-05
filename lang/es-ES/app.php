@@ -357,7 +357,7 @@ return [
         'needs_login' => 'Necesitás iniciar sesión',
         'actions' => 'Acciones',
         'rename' => 'Renombrar',
-        'pending_count' => ':count pendientes',
+        'pending_count' => '{1} :count pendiente|[2,*] :count pendientes',
         'search_placeholder' => 'Buscar producto…',
         'categories' => 'Categorías',
         'pending_hint' => 'Tocá para tildar · mantené para editar',

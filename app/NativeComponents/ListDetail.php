@@ -1317,6 +1317,10 @@ final class ListDetail extends NativeComponent
 
     public function render(): View
     {
+        // El contador se lee del outbox en cada pintada: si la tarea asíncrona
+        // que empuja la cola no llega a correr, el número no queda viejo.
+        $this->pendingCount = app(Outbox::class)->pending();
+
         return view('native.list-detail');
     }
 }
