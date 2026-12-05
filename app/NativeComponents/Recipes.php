@@ -77,6 +77,10 @@ final class Recipes extends NativeComponent
 
         $queued = $this->queuedRecipes();
 
+        // Las que esperan subir se pintan ya, sin red: son lo único que la
+        // pantalla puede saber antes de preguntarle al servidor.
+        $this->personal = $queued;
+
         try {
             $households = app(HouseholdsService::class);
             $this->activeHouseholdId = $households->activeId();
