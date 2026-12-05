@@ -12,6 +12,7 @@ use App\Services\Media\ItemImageCache;
 use App\Services\Offline\LocalStore;
 use App\Services\Offline\Outbox;
 use App\Services\Offline\SyncEngine;
+use HomeSide\Network\Events\NetworkStatusChanged;
 use App\Services\Offline\WriteThrough;
 use App\Services\Settings\LocaleService;
 use App\Support\CardColor;
@@ -154,6 +155,26 @@ final class ListDetail extends NativeComponent
         $this->householdId = $this->param('household');
 
         $this->load();
+    }
+
+    /**
+     * Volvió la conexión: traer el delta y empujar lo que quedó encolado.
+     *
+     * Sin esto la pantalla se quedaba con el espejo viejo hasta que el usuario
+     * saliera y volviera a entrar.
+     */
+    #[On(NetworkStatusChanged::class)]
+    public function onNetworkStatusChanged(bool $online = false, string $type = 'none', bool $metered = false): void
+    {
+        if (! $online) {
+            $this->offline = true;
+
+            return;
+        }
+
+        $this->offline = false;
+        $this->load();
+        $this->scheduleQueueDrain();
     }
 
     public function onResume(): void

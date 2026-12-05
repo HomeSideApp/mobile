@@ -2,6 +2,8 @@
 
 namespace App\NativeComponents;
 
+use HomeSide\Network\Network;
+
 use App\Services\Settings\SettingsRepository;
 use Illuminate\View\View;
 use Native\Mobile\Edge\NativeComponent;
@@ -18,6 +20,10 @@ final class Start extends NativeComponent
 {
     public function mount(): void
     {
+        // Una sola vez, al arrancar: a partir de acá el bridge avisa cada cambio
+        // de conectividad a quien escuche el evento.
+        Network::listen();
+
         $settings = new SettingsRepository;
 
         // El orden importa: sin servidor no hay a dónde iniciar sesión.
