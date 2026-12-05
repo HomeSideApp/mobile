@@ -20,6 +20,7 @@ class ExpenseTicketTest extends TestCase
     private function fakeHousehold(): void
     {
         Http::fake([
+            '*/api/v1/households/household-1/economy/documents' => Http::response(['data' => ['document' => ['id' => 'document-1']]], 201),
             '*/api/v1/me' => Http::response(['data' => $this->me()]),
             '*/api/v1/households' => Http::response(['data' => [
                 ['id' => 'household-1', 'name' => 'Casa de Ana'],
@@ -41,6 +42,7 @@ class ExpenseTicketTest extends TestCase
         $this->fakeHousehold();
 
         Http::fake([
+            '*/api/v1/households/household-1/economy/documents' => Http::response(['data' => ['document' => ['id' => 'document-1']]], 201),
             '*/api/v1/me' => Http::response(['data' => $this->me()]),
             '*/api/v1/households' => Http::response(['data' => [['id' => 'household-1', 'name' => 'Casa']]]),
             '*/api/v1/households/household-1/economy/imports' => Http::response(['data' => [
@@ -67,6 +69,7 @@ class ExpenseTicketTest extends TestCase
         $this->fakeHousehold();
 
         Http::fake([
+            '*/api/v1/households/household-1/economy/documents' => Http::response(['data' => ['document' => ['id' => 'document-1']]], 201),
             '*/api/v1/me' => Http::response(['data' => $this->me()]),
             '*/api/v1/households' => Http::response(['data' => [['id' => 'household-1', 'name' => 'Casa']]]),
             '*/api/v1/households/household-1/economy/imports' => Http::response(['data' => [
@@ -104,6 +107,7 @@ class ExpenseTicketTest extends TestCase
         $this->fakeHousehold();
 
         Http::fake([
+            '*/api/v1/households/household-1/economy/documents' => Http::response(['data' => ['document' => ['id' => 'document-1']]], 201),
             '*/api/v1/me' => Http::response(['data' => $this->me()]),
             '*/api/v1/households' => Http::response(['data' => [['id' => 'household-1', 'name' => 'Casa']]]),
             '*/api/v1/households/household-1' => Http::response(['data' => [
@@ -134,6 +138,7 @@ class ExpenseTicketTest extends TestCase
         $this->fakeHousehold();
 
         Http::fake([
+            '*/api/v1/households/household-1/economy/documents' => Http::response(['data' => ['document' => ['id' => 'document-1']]], 201),
             '*/api/v1/me' => Http::response(['data' => $this->me()]),
             '*/api/v1/households' => Http::response(['data' => [['id' => 'household-1', 'name' => 'Casa']]]),
             '*/api/v1/households/household-1/economy/imports' => Http::response(['data' => [

@@ -133,12 +133,24 @@ final class EconomyService
      */
     public function createImport(?string $householdId, string $contents, string $filename): array
     {
-        return Session::data($this->session->client()->uploadFile(
-            $this->path($householdId, 'imports'),
+        // El import referencia un documento ya subido: mandar sólo el archivo
+        // responde "document id obligatorio", porque la API separó las dos cosas
+        // (el documento es el archivo, el import es la lectura que se le pide).
+        $uploaded = Session::data($this->session->client()->uploadFile(
+            $this->path($householdId, 'documents'),
             'file',
             $contents,
             $filename,
-            ['sections' => ['place' => 1, 'date' => 1, 'items' => 1, 'taxes' => 1]],
+        ));
+
+        $documentId = $uploaded['document']['id'] ?? $uploaded['id'] ?? null;
+
+        return Session::data($this->session->client()->post(
+            $this->path($householdId, 'imports'),
+            [
+                'document_id' => is_string($documentId) ? $documentId : null,
+                'sections' => ['place' => 1, 'date' => 1, 'items' => 1, 'taxes' => 1],
+            ],
         ));
     }
 
