@@ -92,7 +92,11 @@
                 </native:column>
             @else
                 <native:column class="w-full gap-3 rounded-lg bg-theme-surface p-4">
-                    <native:text class="text-sm text-theme-destructive">{{ __('app.ticket.failed') }}</native:text>
+                    {{-- La causa que manda el servidor, si vino; el texto fijo
+                         describe el síntoma y no ayuda a arreglarlo. --}}
+                    <native:text class="text-sm text-theme-destructive">
+                        {{ $error !== null && $error !== '' ? $error : __('app.ticket.failed') }}
+                    </native:text>
                     <native:button :label="__('app.ticket.retry')" class="w-full" @press="discard" />
                 </native:column>
             @endif
