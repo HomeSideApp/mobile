@@ -3,10 +3,12 @@
 namespace App\Providers;
 
 use Homeside\ApkUpdater\ApkUpdaterServiceProvider;
+use HomeSide\Network\NetworkServiceProvider;
 use Illuminate\Support\ServiceProvider;
 use Native\Mobile\Providers\CameraServiceProvider;
 use Native\Mobile\Providers\ShareServiceProvider;
 use Native\Mobile\UI\NativeUIServiceProvider;
+use Vipertecpro\ImageCropper\ImageCropperServiceProvider;
 
 class NativeServiceProvider extends ServiceProvider
 {
@@ -42,8 +44,8 @@ class NativeServiceProvider extends ServiceProvider
             ApkUpdaterServiceProvider::class,
             CameraServiceProvider::class,
             ShareServiceProvider::class,
-            \HomeSide\Network\NetworkServiceProvider::class,
-        
+            NetworkServiceProvider::class,
+            ImageCropperServiceProvider::class,
 
         ];
     }
