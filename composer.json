@@ -11,14 +11,15 @@
     "require": {
         "php": "^8.5",
         "homeside/apk-updater": "dev-develop",
+        "homeside/nativephp-network": "dev-develop",
+        "homeside/recipe-formats": "dev-develop",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "nativephp/mobile": "^4.9",
         "nativephp/mobile-camera": "^1.1",
         "nativephp/mobile-share": "^1.1",
         "nativephp/mobile-ui": "^0.11",
-        "homeside/recipe-formats": "dev-develop",
-        "homeside/nativephp-network": "dev-develop"
+        "vipertecpro/image-cropper": "^1.3"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

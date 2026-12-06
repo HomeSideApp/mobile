@@ -2,7 +2,12 @@
     <native:scroll-view class="w-full flex-1">
         <native:column class="w-full gap-4 p-5">
 
-            @if ($error)
+            {{-- La tarjeta de fallo dice lo suyo (estado localizado + el mensaje
+                 del servidor como detalle): el aviso suelto de arriba sólo
+                 hace falta cuando no la hay. --}}
+            @php($failureCardShown = $importId !== null && ! $consentRequired && ! in_array($status, ['queued', 'processing', 'review_required', 'offline', 'uploaded'], true))
+
+            @if ($error && ! $failureCardShown)
                 <native:column class="w-full rounded-lg bg-theme-destructive/10 p-4">
                     <native:text class="text-sm text-theme-destructive">{{ $error }}</native:text>
                 </native:column>
@@ -18,14 +23,7 @@
                 </native:column>
             @endif
 
-            @if ($importId === null)
-                <native:column class="w-full items-center gap-3 rounded-lg bg-theme-surface px-4 py-10">
-                    <native:icon ios="doc.text.viewfinder" android="document_scanner" :size="30" class="text-theme-primary" />
-                    <native:text class="text-base font-semibold text-theme-on-surface">{{ __('app.ticket.pick_title') }}</native:text>
-                    <native:text class="text-center text-sm text-theme-on-surface-variant">{{ __('app.ticket.pick_hint') }}</native:text>
-                    <native:button :label="__('app.ticket.pick')" class="w-full" @press="pickTicket" />
-                </native:column>
-            @elseif (in_array($status, ['queued', 'processing'], true))
+            @if (in_array($status, ['queued', 'processing'], true))
                 <native:column class="w-full items-center gap-3 rounded-lg bg-theme-surface-variant px-4 py-10">
                     <native:activity-indicator />
                     <native:text class="text-sm text-theme-on-surface">{{ __('app.ticket.reading') }}</native:text>
@@ -90,13 +88,40 @@
                     </native:text>
                     <native:button :label="__('app.ticket.pick')" class="w-full" @press="discard" />
                 </native:column>
-            @else
-                <native:column class="w-full gap-3 rounded-lg bg-theme-surface p-4">
-                    {{-- La causa que manda el servidor, si vino; el texto fijo
-                         describe el síntoma y no ayuda a arreglarlo. --}}
-                    <native:text class="text-sm text-theme-destructive">
-                        {{ $error !== null && $error !== '' ? $error : __('app.ticket.failed') }}
+            @elseif ($status === 'uploaded')
+                <native:column class="w-full items-center gap-3 rounded-lg bg-theme-surface-variant px-4 py-10">
+                    <native:icon ios="checkmark.circle" android="check_circle" :size="30" class="text-theme-primary" />
+                    <native:text class="text-center text-sm text-theme-on-surface">
+                        {{ __('app.ticket.queued_uploaded') }}
                     </native:text>
+                    <native:button :label="__('app.ticket.pick')" class="w-full" @press="discard" />
+                </native:column>
+            @elseif ($importId === null)
+                <native:column class="w-full items-center gap-3 rounded-lg bg-theme-surface px-4 py-10">
+                    <native:icon ios="doc.text.viewfinder" android="document_scanner" :size="30" class="text-theme-primary" />
+                    <native:text class="text-base font-semibold text-theme-on-surface">{{ __('app.ticket.pick_title') }}</native:text>
+                    <native:text class="text-center text-sm text-theme-on-surface-variant">{{ __('app.ticket.pick_hint') }}</native:text>
+                    <native:button :label="__('app.ticket.pick')" class="w-full" @press="pickTicket" />
+                </native:column>
+            @elseif (! $consentRequired)
+                <native:column class="w-full gap-3 rounded-lg bg-theme-surface p-4">
+                    @if ($failureTitle)
+                        {{-- El texto fijo dice qué hacer; el del servidor, que viene
+                             en inglés y sólo cuenta el síntoma, queda de detalle. --}}
+                        <native:text class="text-sm font-semibold text-theme-destructive">{{ $failureTitle }}</native:text>
+                        @if ($failureBody)
+                            <native:text class="text-sm text-theme-on-surface">{{ $failureBody }}</native:text>
+                        @endif
+                        @if ($error !== null && $error !== '')
+                            <native:text class="text-xs text-theme-on-surface-variant">{{ $error }}</native:text>
+                        @endif
+                    @else
+                        {{-- La causa que manda el servidor, si vino; el texto fijo
+                             describe el síntoma y no ayuda a arreglarlo. --}}
+                        <native:text class="text-sm text-theme-destructive">
+                            {{ $error !== null && $error !== '' ? $error : __('app.ticket.failed') }}
+                        </native:text>
+                    @endif
                     <native:button :label="__('app.ticket.retry')" class="w-full" @press="discard" />
                 </native:column>
             @endif
