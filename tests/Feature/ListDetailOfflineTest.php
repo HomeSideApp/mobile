@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\OutboxEntry;
 use App\NativeComponents\ListDetail;
+use App\Services\Offline\ApiPath;
 use App\Services\Offline\LocalStore;
-use App\Services\Offline\Outbox;
 use App\Services\Offline\SyncEngine;
+use HomeSide\Outbox\Outbox;
+use HomeSide\Outbox\OutboxEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -572,9 +573,10 @@ class ListDetailOfflineTest extends TestCase
         $outbox = app(Outbox::class);
 
         // Las pantallas encolan rutas relativas al cliente (`.../api/v1` + path),
-        // pero el push espera `/v1/...` y el servidor le antepone `/api`.
-        $outbox->enqueue('put', '/lists/l1/items/i1', []);
-        $outbox->enqueue('put', '/v1/lists/l1/items/i2', []);
+        // pero el push espera `/v1/...` y el servidor le antepone `/api`. La
+        // normalización es de la app: el paquete sólo agrega la barra inicial.
+        $outbox->enqueue('put', ApiPath::forPush('/lists/l1/items/i1'), []);
+        $outbox->enqueue('put', ApiPath::forPush('/v1/lists/l1/items/i2'), []);
 
         $paths = OutboxEntry::query()->orderBy('id')->pluck('path')->all();
 

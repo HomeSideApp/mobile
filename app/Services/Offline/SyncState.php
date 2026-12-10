@@ -15,6 +15,31 @@ final class SyncState
 
     public const string LAST_SYNC = 'sync.last_at';
 
+    private const string DRAINED_AT = 'sync.drained_at';
+
+    /**
+     * Cuándo corrió el último drenado disparado por la conexión.
+     *
+     * Vive en la base y no en una propiedad del componente porque cada evento
+     * nativo llega en su propio request: una propiedad se reiniciaría y el
+     * enfriamiento anti-parpadeo quedaría inerte en el dispositivo.
+     *
+     * El sistema puede mandar varios "volvió la conexión" seguidos (pasar a
+     * background y volver, cambiar de red): sin esto cada uno re-lanzaba un push
+     * completo contra la API para no cambiar nada.
+     */
+    public function drainedAt(): ?int
+    {
+        $value = $this->get(self::DRAINED_AT);
+
+        return is_string($value) && $value !== '' ? (int) $value : null;
+    }
+
+    public function setDrainedAt(int $timestamp): void
+    {
+        $this->put(self::DRAINED_AT, (string) $timestamp);
+    }
+
     /**
      * Cuándo se bajó el catálogo por última vez.
      */

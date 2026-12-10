@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\OutboxEntry;
 use App\NativeComponents\ListDetail;
+use HomeSide\Outbox\OutboxEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Native\Mobile\Events\Gallery\MediaSelected;

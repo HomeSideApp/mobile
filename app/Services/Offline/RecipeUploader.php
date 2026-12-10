@@ -3,8 +3,8 @@
 namespace App\Services\Offline;
 
 use App\Exceptions\HomesideException;
-use App\Models\OutboxEntry;
 use App\Services\Homeside\RecipesService;
+use HomeSide\Outbox\OutboxEntry;
 
 /**
  * Sube las recetas escritas sin conexión.

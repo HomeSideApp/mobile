@@ -4,13 +4,14 @@ namespace Tests\Feature;
 
 use App\Exceptions\HomesideException;
 use App\Models\MirrorEntity;
-use App\Models\OutboxEntry;
+use App\Services\Offline\ApiPath;
 use App\Services\Offline\LocalStore;
-use App\Services\Offline\Outbox;
 use App\Services\Offline\PendingImports;
 use App\Services\Offline\SyncEngine;
 use App\Services\Offline\SyncState;
 use App\Services\Offline\WriteThrough;
+use HomeSide\Outbox\Outbox;
+use HomeSide\Outbox\OutboxEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -104,8 +105,20 @@ class OfflineSyncTest extends TestCase
         $this->connect();
 
         $outbox = app(Outbox::class);
-        $first = $outbox->enqueue('put', '/lists/list-1/items/item-1', ['is_checked' => true], LocalStore::LIST_ITEMS, 'item-1');
-        $second = $outbox->enqueue('delete', '/lists/list-1/items/item-2', [], LocalStore::LIST_ITEMS, 'item-2');
+        $first = $outbox->enqueue(
+            'put',
+            ApiPath::forPush('/lists/list-1/items/item-1'),
+            ['is_checked' => true],
+            entity: LocalStore::LIST_ITEMS,
+            entityId: 'item-1',
+        );
+        $second = $outbox->enqueue(
+            'delete',
+            ApiPath::forPush('/lists/list-1/items/item-2'),
+            [],
+            entity: LocalStore::LIST_ITEMS,
+            entityId: 'item-2',
+        );
 
         // El endpoint valida `op_id` como UUID: el id numérico de la fila no
         // sirve y el lote entero vuelve 422.
@@ -141,7 +154,13 @@ class OfflineSyncTest extends TestCase
     {
         $this->connect();
 
-        $entry = app(Outbox::class)->enqueue('put', '/lists/l/items/i', ['is_checked' => true], LocalStore::LIST_ITEMS, 'i');
+        $entry = app(Outbox::class)->enqueue(
+            'put',
+            ApiPath::forPush('/lists/l/items/i'),
+            ['is_checked' => true],
+            entity: LocalStore::LIST_ITEMS,
+            entityId: 'i',
+        );
 
         Http::fake(['*/api/v1/sync/push' => Http::response(['data' => ['results' => [
             ['op_id' => $entry->idempotency_key, 'status' => 'rejected', 'status_code' => 422, 'body' => ['message' => 'no']],
@@ -271,7 +290,7 @@ class OfflineSyncTest extends TestCase
             'created_at' => now()->toIso8601String(),
         ]);
 
-        $outbox->enqueue('put', '/lists/list-1/items/item-2', []);
+        $outbox->enqueue('put', ApiPath::forPush('/lists/list-1/items/item-2'), []);
 
         (require database_path('migrations/2026_11_22_090000_discard_outbox_entries_with_client_relative_paths.php'))->up();
 

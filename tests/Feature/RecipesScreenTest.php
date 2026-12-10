@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\OutboxEntry;
 use App\NativeComponents\RecipeCook;
 use App\NativeComponents\RecipeDetail;
 use App\NativeComponents\RecipeForm;
 use App\NativeComponents\RecipeImport;
 use App\NativeComponents\Recipes;
+use HomeSide\Outbox\OutboxEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;

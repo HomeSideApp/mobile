@@ -3,13 +3,13 @@
 namespace App\NativeComponents;
 
 use App\Exceptions\HomesideException;
-use App\Models\OutboxEntry;
 use App\Services\Homeside\HouseholdsService;
 use App\Services\Homeside\RecipesService;
 use App\Services\Media\RecipeImageCache;
 use App\Services\Offline\RecipeUploader;
 use App\Services\Settings\LocaleService;
 use App\Support\Concerns\HasHouseholdSwitcher;
+use HomeSide\Outbox\OutboxEntry;
 use Illuminate\View\View;
 use Native\Mobile\Edge\NativeComponent;
 
