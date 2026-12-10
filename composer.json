@@ -98,11 +98,8 @@
     "repositories": [
         {
             "name": "laravel-outbox",
-            "type": "path",
-            "url": "../laravel-outbox",
-            "options": {
-                "symlink": false
-            }
+            "type": "vcs",
+            "url": "https://github.com/HomeSideApp/laravel-outbox.git"
         },
         {
             "name": "apk-updater",
