@@ -12,11 +12,12 @@ use App\Services\Media\ItemImageCache;
 use App\Services\Offline\LocalStore;
 use App\Services\Offline\Outbox;
 use App\Services\Offline\SyncEngine;
-use HomeSide\Network\Events\NetworkStatusChanged;
+use App\Services\Offline\SyncState;
 use App\Services\Offline\WriteThrough;
 use App\Services\Settings\LocaleService;
 use App\Support\CardColor;
 use App\Support\ProductIcon;
+use HomeSide\Network\Events\NetworkStatusChanged;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Native\Mobile\Attributes\On;
@@ -173,8 +174,47 @@ final class ListDetail extends NativeComponent
         }
 
         $this->offline = false;
+
+        // Enfriamiento anti-parpadeo: si el último drenado por conexión fue hace
+        // menos que el enfriamiento, el evento sólo confirma que hay red. El
+        // espejo se queda como está: el próximo evento o el resume lo refresca.
+        if ($this->drainIsCoolingDown()) {
+            return;
+        }
+
         $this->load();
         $this->scheduleQueueDrain();
+
+        // El enfriamiento es del drenado que dispara la conexión, no de los
+        // gestos que encolan: por eso se marca en el handler y no dentro de
+        // `scheduleQueueDrain()`. La marca vive en `sync_state` porque cada
+        // evento nativo llega en su propio request y la propiedad de la clase
+        // se reiniciaría en cada uno: el enfriamiento quedaría inerte justo en
+        // el dispositivo, que es donde importa.
+        app(SyncState::class)->setDrainedAt(now()->getTimestamp());
+    }
+
+    /**
+     * ¿El drenado por conexión sigue en enfriamiento?
+     *
+     * La config se lee acá y no en el constructor: así los tests pueden
+     * cambiarla y el enfriamiento no queda pegado al primer valor del proceso.
+     */
+    private function drainIsCoolingDown(): bool
+    {
+        $lastDrainAt = app(SyncState::class)->drainedAt();
+
+        if ($lastDrainAt === null) {
+            return false;
+        }
+
+        $cooldown = (int) config('offline.drain_cooldown_seconds', 30);
+
+        if ($cooldown <= 0) {
+            return false;
+        }
+
+        return now()->getTimestamp() - $lastDrainAt < $cooldown;
     }
 
     public function onResume(): void
