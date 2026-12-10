@@ -3,6 +3,7 @@
 namespace App\Services\Offline;
 
 use App\Exceptions\HomesideException;
+use HomeSide\Outbox\Outbox;
 
 /**
  * Escribe contra la API y, si no hay red, deja la operación en el outbox.
@@ -39,7 +40,13 @@ final class WriteThrough
                 throw $exception;
             }
 
-            $this->outbox->enqueue($op, $path, $payload, $entity, $entityId);
+            $this->outbox->enqueue(
+                $op,
+                ApiPath::forPush($path),
+                $payload,
+                entity: $entity,
+                entityId: $entityId,
+            );
 
             return false;
         }

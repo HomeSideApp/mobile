@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Exceptions\HomesideException;
-use App\Models\OutboxEntry;
 use App\Services\Offline\PhotoStore;
 use App\Services\Offline\PhotoUploader;
+use HomeSide\Outbox\OutboxEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;

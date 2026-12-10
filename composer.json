@@ -11,6 +11,7 @@
     "require": {
         "php": "^8.5",
         "homeside/apk-updater": "dev-develop",
+        "homeside/laravel-outbox": "@dev",
         "homeside/nativephp-network": "dev-develop",
         "homeside/recipe-formats": "dev-develop",
         "laravel/framework": "^13.17",
@@ -95,6 +96,14 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "repositories": [
+        {
+            "name": "laravel-outbox",
+            "type": "path",
+            "url": "../laravel-outbox",
+            "options": {
+                "symlink": false
+            }
+        },
         {
             "name": "apk-updater",
             "type": "git",

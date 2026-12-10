@@ -3,9 +3,10 @@
 namespace Tests\Feature;
 
 use App\NativeComponents\ListDetail;
+use App\Services\Offline\ApiPath;
 use App\Services\Offline\LocalStore;
-use App\Services\Offline\Outbox;
 use HomeSide\Network\Events\NetworkStatusChanged;
+use HomeSide\Outbox\Outbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Native\Mobile\AsyncTask;
@@ -115,10 +116,10 @@ class ListDetailDrainCooldownTest extends TestCase
     {
         app(Outbox::class)->enqueue(
             'put',
-            '/lists/list-1/items/'.$itemId,
+            ApiPath::forPush('/lists/list-1/items/'.$itemId),
             ['is_checked' => true],
-            LocalStore::LIST_ITEMS,
-            $itemId,
+            entity: LocalStore::LIST_ITEMS,
+            entityId: $itemId,
         );
     }
 

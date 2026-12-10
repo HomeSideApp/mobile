@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\OutboxEntry;
 use App\Services\Homeside\RecipesService;
 use App\Services\Offline\RecipeUploader;
 use App\Services\Offline\SyncEngine;
+use HomeSide\Outbox\OutboxEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;

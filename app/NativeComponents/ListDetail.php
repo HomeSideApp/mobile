@@ -9,8 +9,8 @@ use App\Services\Homeside\ListsService;
 use App\Services\Homeside\Session;
 use App\Services\Media\GalleryPicker;
 use App\Services\Media\ItemImageCache;
+use App\Services\Offline\ApiPath;
 use App\Services\Offline\LocalStore;
-use App\Services\Offline\Outbox;
 use App\Services\Offline\SyncEngine;
 use App\Services\Offline\SyncState;
 use App\Services\Offline\WriteThrough;
@@ -18,6 +18,7 @@ use App\Services\Settings\LocaleService;
 use App\Support\CardColor;
 use App\Support\ProductIcon;
 use HomeSide\Network\Events\NetworkStatusChanged;
+use HomeSide\Outbox\Outbox;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Native\Mobile\Attributes\On;
@@ -509,7 +510,13 @@ final class ListDetail extends NativeComponent
 
         // Encolado: el POST lo manda el sync, no el gesto. El id ya es el final
         // (uuid propio), así que el push no tiene que remapear nada.
-        app(Outbox::class)->enqueue('post', $this->itemsPath(), $payload, LocalStore::LIST_ITEMS, $clientId);
+        app(Outbox::class)->enqueue(
+            'post',
+            ApiPath::forPush($this->itemsPath()),
+            $payload,
+            entity: LocalStore::LIST_ITEMS,
+            entityId: $clientId,
+        );
 
         $this->pendingCount = app(Outbox::class)->pending();
         $this->refreshFromMirror();
@@ -671,7 +678,13 @@ final class ListDetail extends NativeComponent
         // está en el espejo, así que la pantalla no cambia cuando el servidor
         // conteste; el push reconcilia con la respuesta por el mismo camino que
         // cualquier escritura hecha sin conexión (incluido `stale_write`).
-        app(Outbox::class)->enqueue('put', $this->itemPath($itemId), $payload, LocalStore::LIST_ITEMS, $itemId);
+        app(Outbox::class)->enqueue(
+            'put',
+            ApiPath::forPush($this->itemPath($itemId)),
+            $payload,
+            entity: LocalStore::LIST_ITEMS,
+            entityId: $itemId,
+        );
 
         $this->pendingCount = app(Outbox::class)->pending();
         $this->refreshFromMirror();

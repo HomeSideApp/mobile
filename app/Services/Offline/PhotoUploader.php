@@ -3,14 +3,15 @@
 namespace App\Services\Offline;
 
 use App\Exceptions\HomesideException;
-use App\Models\OutboxEntry;
+use HomeSide\Outbox\OutboxEntry;
 
 /**
  * Sube las fotos encoladas, con reintento decidido por el motivo del fallo.
  *
  * Las fotos no viajan por `/sync/push`: ese contrato es JSON y una foto es
  * multipart. Por eso viven en la misma cola (para tener `attempts`, estado y
- * reintento manual como todo lo demás) pero las sube este servicio.
+ * reintento manual como todo lo demás) y las sube el canal `photo` del flusher
+ * (`MultipartUploadTransport`), que comparte estas mismas reglas.
  *
  * Regla que no se negocia: **el archivo local no se borra ante un error**. Es
  * la única copia que queda si el original del picker ya no existe.

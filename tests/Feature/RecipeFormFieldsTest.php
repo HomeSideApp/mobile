@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\OutboxEntry;
 use App\NativeComponents\RecipeForm;
 use App\Services\Offline\PhotoStore;
+use HomeSide\Outbox\OutboxEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\File;
@@ -418,6 +418,9 @@ class RecipeFormFieldsTest extends TestCase
         $this->assertSame('post', $entry->op);
         // El outbox normaliza al contrato de `/sync/push`, que usa `/v1/...`.
         $this->assertSame('/v1/recipes', $entry->path);
+        // Canal propio: la receta no puede llenar el corte del lote de `sync`
+        // y tapar los ítems que sí viajan por `/sync/push`.
+        $this->assertSame('recipe', (string) $entry->sender);
         $this->assertSame('Tortilla', $entry->body()['name']);
         $this->assertSame(['patatas', 'cebolla'], array_column($entry->body()['ingredients'], 'name'));
         $this->assertSame('', (string) $form->get('error'), 'Sin red no es un error del usuario.');
@@ -456,6 +459,8 @@ class RecipeFormFieldsTest extends TestCase
         $entry = OutboxEntry::query()->where('entity', 'recipe_photo')->firstOrFail();
         $this->assertSame('/v1/recipes/recipe-9/image', $entry->path);
         $this->assertSame('cover', $entry->body()['target']);
+        // La foto va por su canal multipart: el lote JSON no la puede llevar.
+        $this->assertSame('photo', $entry->sender);
 
         $store = new PhotoStore;
         $this->assertNotNull($store->path($entry->body()['photo_id']));

@@ -4,8 +4,9 @@ namespace App\Services\Offline;
 
 use App\Exceptions\HomesideException;
 use App\Models\MirrorEntity;
-use App\Models\OutboxEntry;
 use App\Services\Homeside\Session;
+use HomeSide\Outbox\Outbox;
+use HomeSide\Outbox\OutboxFlusher;
 
 /**
  * Motor de sincronización: baja el delta y sube el outbox.
@@ -16,9 +17,6 @@ use App\Services\Homeside\Session;
  */
 final class SyncEngine
 {
-    /** La API acepta hasta 50 operaciones por lote. */
-    private const int BATCH_SIZE = 50;
-
     /** Días que se guardan los tombstones antes de podarlos. */
     private const int TOMBSTONE_DAYS = 30;
 
@@ -156,113 +154,29 @@ final class SyncEngine
     /**
      * Vacía el outbox en lotes, respetando el orden de creación.
      *
+     * El bucle y el reparto por canal viven en el paquete; acá sólo queda el
+     * contrato que la app ya publicaba: `applied` y `failed`. Un 5xx cuenta como
+     * fallo del push igual que antes, cuando la fila volvía a pendiente con un
+     * intento más en vez de aplicarse.
+     *
+     * Sin red el flusher corta sin tocar ninguna fila y devuelve el reporte con
+     * `unavailable`: se traduce a la excepción de red de siempre para que
+     * `run()` y la pantalla sigan distinguiendo "sin conexión" de un rechazo.
+     *
      * @return array{applied: int, failed: int}
      */
     public function push(): array
     {
-        $applied = 0;
-        $failed = 0;
+        $report = app(OutboxFlusher::class)->flush();
 
-        while (true) {
-            // Las fotos no viajan por este contrato: /sync/push lleva JSON y
-            // una foto es multipart. Las sube PhotoUploader sobre la misma cola.
-            $entries = OutboxEntry::query()
-                ->where('state', 'pending')
-                // Ojo con el NULL: `entity != 'recipe_photo'` descarta las filas sin
-                // entidad (las listas las encolan así) porque NULL != x es NULL.
-                // Fotos (multipart) y recetas (fuera de la lista blanca del lote)
-                // las suben sus propios servicios sobre esta misma cola.
-                ->where(fn ($query) => $query
-                    ->whereNull('entity')
-                    ->orWhereNotIn('entity', ['recipe_photo', 'recipe']))
-                ->orderBy('id')
-                ->limit(self::BATCH_SIZE)
-                ->get();
-
-            if ($entries->isEmpty()) {
-                break;
-            }
-
-            // `op_id` tiene que ser un UUID (el endpoint lo valida así), y el
-            // id numérico de la fila no lo es: el lote entero volvía 422 y el
-            // motor lo interpretaba como falta de red, sin decir nada.
-            $operations = $entries->map(fn (OutboxEntry $entry): array => [
-                'op_id' => (string) $entry->idempotency_key,
-                'method' => strtoupper((string) $entry->op),
-                'path' => (string) $entry->path,
-                'body' => $entry->body(),
-                'idempotency_key' => (string) $entry->idempotency_key,
-            ])->all();
-
-            $payload = Session::data(
-                $this->session->client()->post('/sync/push', ['operations' => $operations]),
-            );
-
-            /** @var array<int, array<string, mixed>> $results */
-            $results = is_array($payload['results'] ?? null) ? $payload['results'] : [];
-
-            foreach ($results as $result) {
-                $entry = $entries->first(
-                    fn (OutboxEntry $candidate): bool => (string) $candidate->idempotency_key === (string) ($result['op_id'] ?? ''),
-                );
-
-                if (! $entry instanceof OutboxEntry) {
-                    continue;
-                }
-
-                $status = (string) ($result['status'] ?? 'failed');
-
-                if ($status === 'applied') {
-                    $this->applyResult($entry, $result);
-                    $entry->delete();
-                    $applied++;
-
-                    continue;
-                }
-
-                // conflicto o rechazo: no se reintenta solo, se marca para que la
-                // pantalla lo muestre. Los 5xx sí se reintentan.
-                $entry->update([
-                    'attempts' => $entry->attempts + 1,
-                    'last_error' => mb_substr(json_encode($result['body'] ?? []) ?: '', 0, 1000),
-                    'state' => $status === 'failed' ? 'pending' : 'failed',
-                ]);
-
-                $failed++;
-            }
+        if ($report->unavailable) {
+            throw HomesideException::network();
         }
 
-        return ['applied' => $applied, 'failed' => $failed];
-    }
-
-    /**
-     * Refleja en el espejo lo que el servidor aceptó, para que la UI no dependa
-     * del próximo delta para ver su propio cambio.
-     *
-     * @param  array<string, mixed>  $result
-     */
-    private function applyResult(OutboxEntry $entry, array $result): void
-    {
-        $entity = (string) $entry->entity;
-        $body = is_array($result['body'] ?? null) ? $result['body'] : [];
-
-        if ($entity === '' || $body === []) {
-            return;
-        }
-
-        $resource = is_array($body['data'] ?? null) ? $body['data'] : $body;
-
-        if (($resource['id'] ?? null) === null) {
-            return;
-        }
-
-        if (strtoupper((string) $entry->op) === 'DELETE') {
-            $this->store->forget($entity, (string) $entry->entity_id);
-
-            return;
-        }
-
-        $this->store->put($entity, $resource);
+        return [
+            'applied' => $report->applied,
+            'failed' => $report->failed + $report->retried,
+        ];
     }
 
     /**
@@ -342,11 +256,11 @@ final class SyncEngine
 
     public function pendingCount(): int
     {
-        return OutboxEntry::query()->where('state', 'pending')->count();
+        return app(Outbox::class)->pending();
     }
 
     public function failedCount(): int
     {
-        return OutboxEntry::query()->where('state', 'failed')->count();
+        return app(Outbox::class)->failed();
     }
 }

@@ -6,10 +6,11 @@ use App\Exceptions\HomesideException;
 use App\Services\Homeside\RecipesService;
 use App\Services\Media\GalleryPicker;
 use App\Services\Media\RecipeImageCache;
-use App\Services\Offline\Outbox;
+use App\Services\Offline\ApiPath;
 use App\Services\Offline\PhotoStore;
 use App\Services\Recipes\CooklangRuns;
 use App\Services\Settings\LocaleService;
+use HomeSide\Outbox\Outbox;
 use HomeSide\RecipeFormats\Cooklang\Parser;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -975,8 +976,9 @@ final class RecipeForm extends NativeComponent
                 if (is_string($stepId) && $stepId !== '') {
                     $outbox->enqueue(
                         'post',
-                        '/recipes/'.$recipeId.'/steps/'.$stepId.'/image',
+                        ApiPath::forPush('/recipes/'.$recipeId.'/steps/'.$stepId.'/image'),
                         ['photo_id' => $photo['id'], 'target' => 'step'],
+                        sender: 'photo',
                         entity: 'recipe_photo',
                         entityId: $photo['id'],
                     );
@@ -991,8 +993,9 @@ final class RecipeForm extends NativeComponent
     {
         (new Outbox)->enqueue(
             'post',
-            '/recipes/'.$recipeId.'/image',
+            ApiPath::forPush('/recipes/'.$recipeId.'/image'),
             ['photo_id' => $cover['id'], 'target' => 'cover'],
+            sender: 'photo',
             entity: 'recipe_photo',
             entityId: $cover['id'],
         );
@@ -1010,8 +1013,12 @@ final class RecipeForm extends NativeComponent
     {
         (new Outbox)->enqueue(
             'post',
-            '/recipes',
+            ApiPath::forPush('/recipes'),
             $payload,
+            // Canal propio: las recetas las sube `RecipeUploader`, no el lote de
+            // `/sync/push`. Si compartieran `sync`, un puñado de recetas
+            // pendientes llenaría el corte del lote y taparía los ítems detrás.
+            sender: 'recipe',
             entity: 'recipe',
             entityId: (string) Str::uuid(),
         );

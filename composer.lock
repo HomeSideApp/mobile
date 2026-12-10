@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6e5cd45fdf8a8bfbc130cde8f724367c",
+    "content-hash": "e5abd9264cc933834c6137386a8e08ea",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1355,6 +1355,81 @@
                 "updater"
             ],
             "time": "2026-11-19T21:54:09+00:00"
+        },
+        {
+            "name": "homeside/laravel-outbox",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../laravel-outbox",
+                "reference": "062ff742efb9ea301e1f6375fda34b1dc5a771c2"
+            },
+            "require": {
+                "illuminate/database": "^12.0|^13.0",
+                "illuminate/events": "^12.0|^13.0",
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.27",
+                "orchestra/testbench": "^10.0|^11.0",
+                "phpunit/phpunit": "^11.5|^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "HomeSide\\Outbox\\OutboxServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "HomeSide\\Outbox\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "HomeSide\\Outbox\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "lint": [
+                    "pint"
+                ],
+                "test:lint": [
+                    "pint --test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "HomeSide",
+                    "homepage": "https://github.com/HomeSideApp"
+                }
+            ],
+            "description": "Offline-first queue for Laravel clients: one table, per-entry transports, idempotent retries.",
+            "homepage": "https://github.com/HomeSideApp/laravel-outbox",
+            "keywords": [
+                "laravel",
+                "offline",
+                "outbox",
+                "queue",
+                "sync"
+            ],
+            "support": {
+                "issues": "https://github.com/HomeSideApp/laravel-outbox/issues",
+                "source": "https://github.com/HomeSideApp/laravel-outbox"
+            },
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         },
         {
             "name": "homeside/nativephp-network",
@@ -9700,6 +9775,7 @@
     "minimum-stability": "stable",
     "stability-flags": {
         "homeside/apk-updater": 20,
+        "homeside/laravel-outbox": 20,
         "homeside/nativephp-network": 20,
         "homeside/recipe-formats": 20
     },
