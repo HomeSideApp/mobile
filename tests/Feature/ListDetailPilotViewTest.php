@@ -1,0 +1,130 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\NativeComponents\ListDetail;
+use HomeSide\Outbox\OutboxEntry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Native\Mobile\Testing\Native;
+use Tests\Concerns\InteractsWithHomeside;
+use Tests\TestCase;
+
+/**
+ * UI-007 pilot: with the flag on, ListDetail renders the same state/methods
+ * through homeside/nativephp-ui components; the legacy view stays default.
+ */
+class ListDetailPilotViewTest extends TestCase
+{
+    use InteractsWithHomeside;
+    use RefreshDatabase;
+
+    private function fakeScreen(): void
+    {
+        Http::fake([
+            '*/api/v1/sync/changes*' => Http::response(['data' => [
+                'cursor' => 'c1',
+                'has_more' => false,
+                'changes' => ['lists' => [], 'list_items' => []],
+                'deleted' => ['lists' => [], 'list_items' => [], 'economy_transactions' => []],
+            ]]),
+            '*/api/v1/lists/list-1' => Http::response(['data' => [
+                'id' => 'list-1',
+                'name' => 'Compra semanal',
+                'household_id' => null,
+                'items' => [
+                    [
+                        'id' => 'item-1',
+                        'list_id' => 'list-1',
+                        'custom_name' => null,
+                        'quantity' => 2,
+                        'unit' => 'un',
+                        'is_checked' => false,
+                        'category_id' => 'cat-1',
+                        'product' => [
+                            'id' => 'product-1',
+                            'name' => 'Leche',
+                            'icon' => 'milk.webp',
+                            'category' => ['id' => 'cat-1', 'name' => 'Lácteos', 'color' => '#42A5F5'],
+                        ],
+                        'category' => null,
+                        'updated_at' => '2026-11-12T10:00:00Z',
+                    ],
+                    [
+                        'id' => 'item-2',
+                        'list_id' => 'list-1',
+                        'custom_name' => 'Servilletas',
+                        'quantity' => 1,
+                        'unit' => null,
+                        'is_checked' => true,
+                        'category_id' => null,
+                        'product' => null,
+                        'category' => null,
+                        'updated_at' => '2026-11-12T10:00:00Z',
+                    ],
+                ],
+            ]]),
+            '*/api/v1/categories*' => Http::response(['data' => []]),
+            '*/api/v1/products/recent*' => Http::response(['data' => []]),
+            '*/api/v1/products?perPage=200*' => Http::response(['data' => []]),
+            '*/api/v1/me' => Http::response(['data' => $this->me(['active_household_id' => null])]),
+        ]);
+    }
+
+    public function test_the_legacy_view_stays_the_default_when_the_flag_is_off(): void
+    {
+        $this->connect();
+        $this->fakeScreen();
+
+        self::assertFalse((bool) config('homeside-ui.pilot.list_detail'));
+
+        Native::test(ListDetail::class, ['list' => 'list-1'])
+            ->assertSee('Leche')
+            ->assertSee(__('app.list_detail.actions'))
+            ->assertMissingElement('hs_product_tile');
+    }
+
+    public function test_the_pilot_view_renders_the_list_with_ui_components(): void
+    {
+        config()->set('homeside-ui.pilot.list_detail', true);
+        $this->connect();
+        $this->fakeScreen();
+
+        Native::test(ListDetail::class, ['list' => 'list-1'])
+            ->assertSee('Compra semanal')
+            ->assertSee('Leche')
+            ->assertSee('2 un')
+            ->assertDontSee(__('app.list_detail.actions'))
+            ->assertElement('pressable', fn (array $n): bool => ($n['props']['ref'] ?? null) === 'item-1');
+    }
+
+    public function test_tapping_a_pilot_tile_toggles_through_the_existing_outbox_path(): void
+    {
+        config()->set('homeside-ui.pilot.list_detail', true);
+        $this->connect();
+        $this->fakeScreen();
+        Http::fake(['*/api/v1/lists/list-1/items/item-1' => Http::response(['data' => ['id' => 'item-1']])]);
+
+        Native::test(ListDetail::class, ['list' => 'list-1'])
+            ->tap('item-1');
+
+        $entry = OutboxEntry::query()->where('entity', 'list_items')->firstOrFail();
+
+        self::assertSame('put', $entry->op);
+        self::assertSame('/v1/lists/list-1/items/item-1', $entry->path);
+        self::assertTrue($entry->body()['is_checked']);
+    }
+
+    public function test_long_press_opens_the_item_sheet_without_toggling(): void
+    {
+        config()->set('homeside-ui.pilot.list_detail', true);
+        $this->connect();
+        $this->fakeScreen();
+
+        Native::test(ListDetail::class, ['list' => 'list-1'])
+            ->longPress('item-1')
+            ->assertSet('openItemId', 'item-1');
+
+        self::assertSame(0, OutboxEntry::query()->count(), 'long press must not toggle');
+    }
+}

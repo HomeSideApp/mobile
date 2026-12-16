@@ -40,6 +40,7 @@ return [
 
             'destructive' => '#B42318',
             'on-destructive' => '#FFFFFF',
+            'destructive-text' => '#B42318',
 
             'success' => '#1E6B63',
             'on-success' => '#FFFFFF',
@@ -74,12 +75,20 @@ return [
 
             'destructive' => '#EF6A60',
             'on-destructive' => '#0B2F2F',
+            'destructive-text' => '#F98F87',
 
             'success' => '#7CCBA2',
             'on-success' => '#0B2F2F',
 
             'accent' => '#1E574F',
             'on-accent' => '#D9E8B6',
+
+            // Added from the homeside/nativephp-ui token export (UI-007): dark
+            // warning/info pairs were missing; existing light values are kept.
+            'warning' => '#164641',
+            'on-warning' => '#F4F1E8',
+            'info' => '#1B3A5C',
+            'on-info' => '#F4F1E8',
         ],
 
         'radius-sm' => 4,
@@ -96,6 +105,16 @@ return [
 
     'fonts' => [
         'default' => 'Inter-Regular',
+        'inter' => 'Inter-Regular',
+        'inter-medium' => 'Inter-Medium',
+        'inter-semibold' => 'Inter-SemiBold',
+        'inter-bold' => 'Inter-Bold',
+        'nunitosans' => 'NunitoSans-Regular',
+        'nunitosans-semibold' => 'NunitoSans-SemiBold',
+        'nunitosans-bold' => 'NunitoSans-Bold',
+        'nunitosans-extrabold' => 'NunitoSans-ExtraBold',
+        'jetbrainsmono' => 'JetBrainsMono-Regular',
+        'jetbrainsmono-medium' => 'JetBrainsMono-Medium',
     ],
 
 ];

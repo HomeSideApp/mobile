@@ -1426,6 +1426,10 @@ final class ListDetail extends NativeComponent
             $this->showPending = $now < $this->pendingVisibleUntil;
         }
 
+        if (config('homeside-ui.pilot.list_detail', false)) {
+            return view('native.list-detail-pilot');
+        }
+
         return view('native.list-detail');
     }
 }
