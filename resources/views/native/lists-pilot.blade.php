@@ -49,6 +49,7 @@
                             :list-id="$list['id']"
                             :title="$list['name']"
                             :scope-label="__('app.lists.personal')"
+                            :show-progress="false"
                             @open-requested="openList"
                         />
                     @endforeach
@@ -62,6 +63,7 @@
                             :list-id="$list['id']"
                             :title="$list['name']"
                             :scope-label="__('app.lists.shared')"
+                            :show-progress="false"
                             @open-requested="openHouseholdList"
                         />
                     @empty

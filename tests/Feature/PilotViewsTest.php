@@ -76,4 +76,44 @@ class PilotViewsTest extends TestCase
         self::assertTrue(UiPilot::enabled('expenses'));
         self::assertFalse(UiPilot::enabled('lists'));
     }
+
+    public function test_pilot_views_only_use_allowlisted_icon_names(): void
+    {
+        $mapPath = base_path('vendor/homeside/nativephp-ui/design/icon-map.json');
+
+        self::assertFileExists($mapPath);
+
+        $map = json_decode((string) file_get_contents($mapPath), true, 512, JSON_THROW_ON_ERROR);
+        $allowed = array_merge(array_keys($map['aliases'] ?? []), array_keys($map['icons'] ?? []));
+
+        $files = array_merge(
+            glob(resource_path('views/native/*-pilot.blade.php')) ?: [],
+            [resource_path('views/native/partials/list-detail-sheet.blade.php')],
+        );
+
+        $violations = [];
+
+        foreach ($files as $file) {
+            $contents = (string) file_get_contents($file);
+
+            preg_match_all('/\b(?:name|icon)="([^"]*)"/', $contents, $attrs);
+            preg_match_all("/'icon' => '([a-z0-9-]+)'/", $contents, $arrays);
+
+            $values = array_merge($attrs[1], $arrays[1]);
+
+            foreach ($values as $value) {
+                $names = preg_match('/^[a-z0-9-]+$/', $value) === 1
+                    ? [$value]
+                    : (preg_match_all("/(?<!\[)'([a-z0-9-]+)'/", $value, $literals) ? $literals[1] : []);
+
+                foreach ($names as $name) {
+                    if (! in_array($name, $allowed, true) && $name !== 'text') {
+                        $violations[] = basename($file).': '.$name;
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], array_values(array_unique($violations)));
+    }
 }

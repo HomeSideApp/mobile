@@ -1494,7 +1494,7 @@
             "source": {
                 "type": "git",
                 "url": "/home/developer/nativephp-ui",
-                "reference": "215cef9ee0dc86b15a06a6eb8117316020f0bdf6"
+                "reference": "e102e51f507542795cdc30ce3fbd8d8f7bc7bd8f"
             },
             "require": {
                 "illuminate/support": "^13.0",
@@ -1559,7 +1559,7 @@
                 "nativephp",
                 "ui"
             ],
-            "time": "2026-12-16T18:58:01+00:00"
+            "time": "2026-12-16T19:15:21+00:00"
         },
         {
             "name": "homeside/recipe-formats",

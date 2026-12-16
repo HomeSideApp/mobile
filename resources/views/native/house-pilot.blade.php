@@ -47,7 +47,7 @@
                         <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.house.modules') }}</native:text>
                         @foreach ($modules as $module)
                             <native:row class="w-full row items-center gap-2">
-                                <native:hs-icon name="{{ $module['enabled'] ? 'check-circle-2' : 'circle' }}" size="16" tint="{{ $module['enabled'] ? 'primary' : 'on-surface-variant' }}" />
+                                <native:hs-icon name="{{ $module['enabled'] ? 'check-circle-2' : 'minus' }}" size="16" tint="{{ $module['enabled'] ? 'primary' : 'on-surface-variant' }}" />
                                 <native:text class="flex-1 text-sm text-theme-on-surface">{{ $module['label'] }}</native:text>
                                 <native:text class="text-xs text-theme-on-surface-variant">{{ $module['enabled'] ? __('app.house.module_enabled') : __('app.house.module_disabled') }}</native:text>
                             </native:row>
