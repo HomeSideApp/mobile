@@ -468,6 +468,31 @@ final class ListDetail extends NativeComponent
         $this->searchDone = false;
     }
 
+    /**
+     * Pilot helper: resolves a product from the recents/catalog lists and
+     * delegates to addProduct() (UI-007).
+     */
+    public function addProductById(string $productId): void
+    {
+        foreach ($this->recent as $product) {
+            if (($product['id'] ?? null) === $productId) {
+                $this->addProduct($productId, (string) ($product['name'] ?? ''), isset($product['icon']) ? (string) $product['icon'] : null);
+
+                return;
+            }
+        }
+
+        foreach ($this->categories as $category) {
+            foreach (($category['products'] ?? []) as $product) {
+                if (($product['id'] ?? null) === $productId) {
+                    $this->addProduct($productId, (string) ($product['name'] ?? ''), isset($product['icon']) ? (string) $product['icon'] : null);
+
+                    return;
+                }
+            }
+        }
+    }
+
     public function addProduct(string $productId, string $name = '', ?string $icon = null): void
     {
         if ($this->listId === null || $this->busy) {
@@ -1426,7 +1451,7 @@ final class ListDetail extends NativeComponent
             $this->showPending = $now < $this->pendingVisibleUntil;
         }
 
-        if (config('homeside-ui.pilot.list_detail', false)) {
+        if (\App\Support\UiPilot::enabled('list_detail')) {
             return view('native.list-detail-pilot');
         }
 

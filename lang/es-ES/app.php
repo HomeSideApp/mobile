@@ -164,6 +164,8 @@ return [
     ],
 
     'recipes' => [
+
+        'remove' => 'Quitar',
         'upload_failed' => 'No se pudo subir',
         'photo_unavailable' => 'No pudimos abrir la galería.',
         'queued' => 'Pendiente de subir',

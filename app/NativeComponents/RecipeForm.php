@@ -1214,6 +1214,10 @@ final class RecipeForm extends NativeComponent
 
     public function render(): View
     {
+        if (\App\Support\UiPilot::enabled('recipe-form')) {
+            return view('native.recipe-form-pilot');
+        }
+
         return view('native.recipe-form');
     }
 }

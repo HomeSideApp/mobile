@@ -50,6 +50,75 @@
                     </column>
                 @endif
 
+                {{-- Recientes --}}
+                @if (count($recent) > 0 && trim((string) $search) === '')
+                    <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.picker.recent') }}</native:text>
+                    @foreach (array_chunk($recent, 3) as $row)
+                        <row class="w-full gap-2 items-start">
+                            @foreach ($row as $product)
+                                <column class="flex-1">
+                                    <native:hs-recent-product-chip
+                                        key="recent-{{ $product['id'] }}"
+                                        :product-id="$product['id']"
+                                        :title="$product['name']"
+                                        :image-source="$product['icon_url'] ?? ''"
+                                        :category-color="$product['color'] ?? ''"
+                                        @add-requested="addProductById"
+                                    />
+                                </column>
+                            @endforeach
+                            @for ($filler = count($row); $filler < 3; $filler++)
+                                <column class="flex-1"></column>
+                            @endfor
+                        </row>
+                    @endforeach
+                @endif
+
+                {{-- Categorías (catálogo para añadir productos) --}}
+                @if (count($categories) > 0 && trim((string) $search) === '')
+                    <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.list_detail.categories') }}</native:text>
+                    @foreach ($categories as $category)
+                        <column class="w-full gap-2">
+                            <native:hs-category-header
+                                key="cat-{{ $category['id'] }}"
+                                :category-id="$category['id']"
+                                :title="$category['name']"
+                                :count="count($category['products'] ?? [])"
+                                :expanded="$category['open']"
+                                :tint="$category['color'] ?? ''"
+                                @toggle-requested="toggleCategory"
+                            />
+                            @if ($category['open'])
+                                @if (count($category['products'] ?? []) === 0 && ! ($category['loaded'] ?? false))
+                                    <native:hs-loading-state :label="__('app.common.loading')" />
+                                @elseif (count($category['products'] ?? []) === 0)
+                                    <native:text class="text-center text-xs text-theme-on-surface-variant">{{ __('app.list_detail.category_empty') }}</native:text>
+                                @else
+                                    @foreach (array_chunk($category['products'], 3) as $row)
+                                        <row class="w-full gap-2 items-start">
+                                            @foreach ($row as $product)
+                                                <column class="flex-1">
+                                                    <native:hs-recent-product-chip
+                                                        key="cat-{{ $category['id'] }}-{{ $product['id'] }}"
+                                                        :product-id="$product['id']"
+                                                        :title="$product['name']"
+                                                        :image-source="$product['icon_url'] ?? ''"
+                                                        :category-color="$product['color'] ?? ''"
+                                                        @add-requested="addProductById"
+                                                    />
+                                                </column>
+                                            @endforeach
+                                            @for ($filler = count($row); $filler < 3; $filler++)
+                                                <column class="flex-1"></column>
+                                            @endfor
+                                        </row>
+                                    @endforeach
+                                @endif
+                            @endif
+                        </column>
+                    @endforeach
+                @endif
+
                 @if (count(array_filter($pending, fn (array $item): bool => $item['failed'])) > 0)
                     <native:hs-toast
                         tone="error"

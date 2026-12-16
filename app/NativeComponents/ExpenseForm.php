@@ -286,6 +286,37 @@ final class ExpenseForm extends NativeComponent
         ], array_filter($accounts, 'is_array')));
     }
 
+    /** Pilot glue: hs-segmented-tabs emits the option label. */
+    public function onTypeTab(?string $value = null): void
+    {
+        $this->setType($value === __('app.expense_form.income') ? 'income' : 'expense');
+    }
+
+    public function onTitleField(?string $value = null): void
+    {
+        $this->title = (string) $value;
+    }
+
+    public function onAmountField(?string $value = null): void
+    {
+        $this->amount = (string) $value;
+    }
+
+    public function onPlaceField(?string $value = null): void
+    {
+        $this->place = (string) $value;
+    }
+
+    public function onDateField(?string $value = null): void
+    {
+        $this->occurredAt = (string) $value;
+    }
+
+    public function onNotesField(?string $value = null): void
+    {
+        $this->notes = (string) $value;
+    }
+
     public function setAccount(?string $label = null): void
     {
         foreach ($this->accountOptions as $option) {
@@ -489,6 +520,10 @@ final class ExpenseForm extends NativeComponent
 
     public function render(): View
     {
+        if (\App\Support\UiPilot::enabled('expense-form')) {
+            return view('native.expense-form-pilot');
+        }
+
         return view('native.expense-form');
     }
 }

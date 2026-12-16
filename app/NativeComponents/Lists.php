@@ -271,6 +271,10 @@ final class Lists extends NativeComponent
 
     public function render(): View
     {
+        if (\App\Support\UiPilot::enabled('lists')) {
+            return view('native.lists-pilot');
+        }
+
         return view('native.lists');
     }
 }

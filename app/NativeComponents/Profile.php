@@ -603,6 +603,10 @@ final class Profile extends NativeComponent
 
     public function render(): View
     {
+        if (\App\Support\UiPilot::enabled('profile')) {
+            return view('native.profile-pilot');
+        }
+
         return view('native.profile');
     }
 }

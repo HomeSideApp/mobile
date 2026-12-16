@@ -162,6 +162,8 @@ return [
     ],
 
     'recipes' => [
+
+        'remove' => 'Remove',
         'upload_failed' => 'Could not upload',
         'photo_unavailable' => 'We could not open the gallery.',
         'queued' => 'Waiting to upload',
