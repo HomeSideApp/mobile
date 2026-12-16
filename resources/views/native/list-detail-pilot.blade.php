@@ -7,16 +7,6 @@
         $pilotError = (string) ($listError ?? '');
         $pilotName = (string) ($name ?? '');
     @endphp
-    <row class="w-full row items-center gap-2 px-4 pt-3">
-        <native:hs-icon-button icon="arrow-left" label="{{ __('app.common.back') }}" size="sm" variant="outline" @pressed="back" />
-        <column class="flex-1">
-            <native:hs-text :text="$pilotName !== '' ? $pilotName : __('app.list_detail.title')" variant="title" :max-lines="1" />
-        </column>
-        @if ($pendingCount > 0)
-            <native:hs-badge :label="(string) $pendingCount" tone="warning" icon="clock" />
-        @endif
-    </row>
-
     <scroll-view class="w-full flex-1">
         <column class="w-full gap-3 p-4">
             @if ($needsLogin)
@@ -184,5 +174,5 @@
         </column>
     </scroll-view>
 
-    @include('native.partials.list-detail-sheet')
+    @include('native.partials.list-detail-sheet', ['sheetIcons' => $this->filteredIcons()])
 </native:column>

@@ -7,9 +7,9 @@
             @endif
 
             <native:hs-segmented-tabs
-                :options="[__('app.expense_form.expense'), __('app.expense_form.income')]"
-                :value="$type === 'income' ? __('app.expense_form.income') : __('app.expense_form.expense')"
-                @value-changed="onTypeTab"
+                :options="[['id' => 'expense', 'label' => __('app.expense_form.expense')], ['id' => 'income', 'label' => __('app.expense_form.income')]]"
+                :value="$type"
+                @value-changed="setType"
             />
 
             <native:column class="w-full gap-3 rounded-lg border border-theme-outline-variant bg-theme-surface p-4">

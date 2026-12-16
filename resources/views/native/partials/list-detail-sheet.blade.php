@@ -38,7 +38,7 @@
                     />
 
                     <native:row class="w-full flex-wrap gap-2">
-                        @foreach ($this->filteredIcons() as $icon)
+                        @foreach ($sheetIcons as $icon)
                             <native:pressable
                                 :native:key="'icon-'.$icon['name']"
                                 class="size-[44] items-center justify-center rounded-lg border"

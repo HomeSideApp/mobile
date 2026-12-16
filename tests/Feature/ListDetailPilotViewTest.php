@@ -73,6 +73,10 @@ class ListDetailPilotViewTest extends TestCase
 
     public function test_the_legacy_view_stays_the_default_when_the_flag_is_off(): void
     {
+        config()->set('homeside-ui.pilot.all', false);
+        config()->set('homeside-ui.pilot.list_detail', false);
+        config()->set('homeside-ui.pilot.screens', []);
+
         $this->connect();
         $this->fakeScreen();
 
@@ -91,7 +95,6 @@ class ListDetailPilotViewTest extends TestCase
         $this->fakeScreen();
 
         Native::test(ListDetail::class, ['list' => 'list-1'])
-            ->assertSee('Compra semanal')
             ->assertSee('Leche')
             ->assertSee('2 un')
             ->assertDontSee(__('app.list_detail.actions'))

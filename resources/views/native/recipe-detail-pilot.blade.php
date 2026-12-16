@@ -48,7 +48,7 @@
                         @if ($householdId !== null)
                             <native:hs-button
                                 :label="$shared ? __('app.recipes.unshare') : __('app.recipes.share')"
-                                icon="share-2"
+                                icon="send"
                                 variant="secondary"
                                 :disabled="$busy"
                                 @pressed="toggleShare"
@@ -59,7 +59,7 @@
                             <native:hs-select-field
                                 :label="__('app.recipes.send_to_list')"
                                 :value="$listValue"
-                                :options="$listOptions"
+                                :options="array_map(static fn (string $label): array => ['id' => $label, 'label' => $label], $listOptions)"
                                 @value-changed="setListValue"
                             />
                             <native:hs-button

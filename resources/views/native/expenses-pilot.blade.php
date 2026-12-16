@@ -11,7 +11,7 @@
                 />
             @elseif ($moduleDisabled)
                 <native:hs-empty-state
-                    icon="credit-card"
+                    icon="wallet"
                     :title="__('app.expenses.module_off_title')"
                     :body="__('app.expenses.module_off_hint')"
                 />
@@ -20,9 +20,9 @@
             @else
                 @if ($householdScope || $scope === 'personal')
                     <native:hs-segmented-tabs
-                        :options="[__('app.expenses.scope_home'), __('app.expenses.scope_personal')]"
-                        :value="$scope === 'home' ? __('app.expenses.scope_home') : __('app.expenses.scope_personal')"
-                        @value-changed="onScopeTab"
+                        :options="[['id' => 'home', 'label' => __('app.expenses.scope_home')], ['id' => 'personal', 'label' => __('app.expenses.scope_personal')]]"
+                        :value="$scope"
+                        @value-changed="useScope"
                     />
                 @endif
 
@@ -39,9 +39,14 @@
                 </native:row>
 
                 <native:hs-segmented-tabs
-                    :options="[__('app.expenses.range_month'), __('app.expenses.range_last'), __('app.expenses.range_year'), __('app.expenses.range_all')]"
-                    :value="match($range) { 'last' => __('app.expenses.range_last'), 'year' => __('app.expenses.range_year'), 'all' => __('app.expenses.range_all'), default => __('app.expenses.range_month') }"
-                    @value-changed="onRangeTab"
+                    :options="[
+                        ['id' => 'month', 'label' => __('app.expenses.range_month')],
+                        ['id' => 'last', 'label' => __('app.expenses.range_last')],
+                        ['id' => 'year', 'label' => __('app.expenses.range_year')],
+                        ['id' => 'all', 'label' => __('app.expenses.range_all')],
+                    ]"
+                    :value="$range"
+                    @value-changed="useRange"
                 />
 
                 @if ($movements !== [])

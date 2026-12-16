@@ -20,7 +20,7 @@
             @else
                 @if ($updateAvailable)
                     <native:hs-card
-                        icon="download"
+                        icon="arrow-down-left"
                         :title="$updateVersion !== null ? __('app.updates.available_version', ['version' => $updateVersion]) : __('app.updates.available')"
                         :subtitle="__('app.lists.update_hint')"
                         @pressed="openUpdate"
@@ -71,7 +71,7 @@
 
                 @if (! $loading && count($personal) === 0 && count($householdLists) === 0)
                     <native:hs-empty-state
-                        icon="cart-shopping"
+                        icon="shopping-cart"
                         :title="$search !== '' ? __('app.lists.empty_search') : __('app.lists.empty')"
                         :body="$search !== '' ? __('app.lists.empty_search_hint') : __('app.lists.empty_hint')"
                     />

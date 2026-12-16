@@ -13,7 +13,7 @@
                 <native:hs-status-banner tone="error" :message="$error" />
             @elseif ($householdId === null)
                 <native:hs-empty-state
-                    icon="house"
+                    icon="home"
                     :title="__('app.house.empty_title')"
                     :body="__('app.house.empty_subtitle')"
                     :action-label="__('app.households.create')"
@@ -21,7 +21,7 @@
                 />
             @else
                 <native:hs-card
-                    icon="house"
+                    icon="home"
                     :title="$householdName"
                     :subtitle="trim(($householdDescription ?? '').' · '.trans_choice('app.house.members_count', $membersCount, ['count' => $membersCount]).($since ? ' · '.__('app.house.since', ['date' => $since]) : ''), ' ·')"
                     :pressable="false"
@@ -60,7 +60,7 @@
 
                     <native:row class="w-full row items-center gap-2">
                         <native:hs-button :label="__('app.house.invite_by_email')" icon="mail" @pressed="openInvite" />
-                        <native:hs-button :label="__('app.house.invite_share')" icon="share-2" variant="secondary" @pressed="shareInviteLink" />
+                        <native:hs-button :label="__('app.house.invite_share')" icon="send" variant="secondary" @pressed="shareInviteLink" />
                     </native:row>
 
                     @if ($inviteNotice)
@@ -86,7 +86,7 @@
             @if ($householdId !== null)
                 <native:hs-setting-row
                     setting-id="manage_homes"
-                    icon="layers"
+                    icon="layout-grid"
                     :title="__('app.house.manage_homes')"
                     :subtitle="__('app.house.manage_homes_hint')"
                     @pressed="openHouseholds"

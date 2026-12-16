@@ -35,7 +35,12 @@
                         <native:hs-select-field
                             :label="__('app.recipes.difficulty_label')"
                             :value="$difficulty"
-                            :options="['easy', 'medium', 'hard', 'expert']"
+                            :options="[
+                                ['id' => 'easy', 'label' => __('app.recipes.difficulty.easy')],
+                                ['id' => 'medium', 'label' => __('app.recipes.difficulty.medium')],
+                                ['id' => 'hard', 'label' => __('app.recipes.difficulty.hard')],
+                                ['id' => 'expert', 'label' => __('app.recipes.difficulty.expert')],
+                            ]"
                             @value-changed="setDifficulty"
                         />
                     </native:column>

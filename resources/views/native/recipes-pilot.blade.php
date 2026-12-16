@@ -28,7 +28,11 @@
                             :title="$recipe['name']"
                             :image-source="$recipe['image_url'] ?? ''"
                             :image-alt="$recipe['name']"
-                            :meta="array_values(array_filter([$recipe['time'], $recipe['servings'] ? __('app.recipes.servings_short', ['count' => $recipe['servings']]) : null, $recipe['difficulty'] ? __('app.recipes.difficulty.'.strtolower($recipe['difficulty'])) : null]))"
+                            :meta="array_values(array_filter([
+                                ['icon' => 'clock', 'label' => (string) ($recipe['time'] ?? '')],
+                                ['icon' => 'users', 'label' => $recipe['servings'] ? __('app.recipes.servings_short', ['count' => $recipe['servings']]) : ''],
+                                ['icon' => 'sliders-horizontal', 'label' => $recipe['difficulty'] ? __('app.recipes.difficulty.'.strtolower($recipe['difficulty'])) : ''],
+                            ], static fn (array $m): bool => $m['label'] !== ''))"
                             @open-requested="open"
                         />
                     @endforeach
@@ -43,7 +47,10 @@
                             :title="$recipe['name']"
                             :image-source="$recipe['image_url'] ?? ''"
                             :image-alt="$recipe['name']"
-                            :meta="array_values(array_filter([$recipe['time'], $recipe['servings'] ? __('app.recipes.servings_short', ['count' => $recipe['servings']]) : null]))"
+                            :meta="array_values(array_filter([
+                                ['icon' => 'clock', 'label' => (string) ($recipe['time'] ?? '')],
+                                ['icon' => 'users', 'label' => $recipe['servings'] ? __('app.recipes.servings_short', ['count' => $recipe['servings']]) : ''],
+                            ], static fn (array $m): bool => $m['label'] !== ''))"
                             @open-requested="open"
                         />
                     @endforeach

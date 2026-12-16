@@ -14,7 +14,7 @@
                 <native:hs-select-field
                     :label="__('app.profile.language')"
                     :value="$localeValue"
-                    :options="$localeOptions"
+                    :options="array_map(static fn (string $label): array => ['id' => $label, 'label' => $label], $localeOptions)"
                     @value-changed="setLocaleOption"
                 />
                 @if ($languageNotice)
@@ -23,7 +23,7 @@
                 <native:hs-select-field
                     :label="__('app.profile.appearance')"
                     :value="$appearanceValue"
-                    :options="$appearanceOptions"
+                    :options="array_map(static fn (string $label): array => ['id' => $label, 'label' => $label], $appearanceOptions)"
                     @value-changed="setAppearanceOption"
                 />
             </native:column>
@@ -86,7 +86,7 @@
                         :label="$downloadStatus === 'failed'
                             ? __('app.updates.retry')
                             : ($downloadStatus === 'successful' ? __('app.updates.install') : __('app.updates.download'))"
-                        icon="download"
+                        icon="arrow-down-left"
                         :disabled="in_array($downloadStatus, ['pending', 'running', 'paused'], true)"
                         @pressed="downloadUpdate"
                     />
@@ -115,7 +115,7 @@
                 <native:hs-select-field
                     :label="__('app.profile.channel')"
                     :value="$channelValue"
-                    :options="$channelOptions"
+                    :options="array_map(static fn (string $label): array => ['id' => $label, 'label' => $label], $channelOptions)"
                     @value-changed="setChannelOption"
                 />
                 @if ($channelDescription !== '')
@@ -135,7 +135,7 @@
             @if ($hasSession)
                 <native:hs-button :label="__('app.profile.logout')" icon="log-out" variant="destructive" :busy="$busy" :disabled="$busy" @pressed="logout" />
             @else
-                <native:hs-button :label="__('app.profile.login')" icon="log-in" @pressed="goToLogin" />
+                <native:hs-button :label="__('app.profile.login')" icon="arrow-right" @pressed="goToLogin" />
             @endif
 
             @if ($error)

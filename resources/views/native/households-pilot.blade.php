@@ -30,7 +30,7 @@
                     />
                 @empty
                     <native:hs-empty-state
-                        icon="house"
+                        icon="home"
                         :title="__('app.house.empty_title')"
                         :body="__('app.house.empty_subtitle')"
                     />
