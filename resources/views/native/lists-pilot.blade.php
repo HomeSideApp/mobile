@@ -172,7 +172,7 @@
                     variant="destructive-outline"
                     @pressed="requestDeleteList"
                 />
-                <native:hs-button :label="__('app.common.cancel')" variant="secondary" @pressed="closeListMenu" />
+                <native:hs-button key="edit-cancel" :label="__('app.common.cancel')" variant="outline" @pressed="closeListMenu" />
                 <native:hs-button :label="__('app.list_detail.save')" icon="check" @pressed="renameList" />
             </native:row>
         </native:column>
@@ -192,7 +192,7 @@
             @endif
 
             <native:row class="w-full row items-center justify-center gap-2">
-                <native:hs-button :label="__('app.common.cancel')" variant="secondary" @pressed="cancelDeleteList" />
+                <native:hs-button key="delete-cancel" :label="__('app.common.cancel')" variant="outline" @pressed="cancelDeleteList" />
                 <native:hs-button :label="__('app.lists.delete')" variant="destructive" @pressed="deleteList" />
             </native:row>
         </native:column>

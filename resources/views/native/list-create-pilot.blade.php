@@ -32,6 +32,7 @@
             </native:row>
 
             <native:hs-field
+                key="create-name"
                 :label="__('app.lists.name')"
                 :value="$name"
                 :placeholder="__('app.list_create.name_placeholder')"
@@ -39,6 +40,7 @@
             />
 
             <native:hs-select-field
+                key="create-scope"
                 :label="__('app.list_create.scope')"
                 :value="$scopeValue"
                 :options="array_map(static fn (string $label): array => ['id' => $label, 'label' => $label], $scopeOptions)"
@@ -58,7 +60,7 @@
             @endif
 
             <native:row class="w-full row items-center justify-end gap-2">
-                <native:hs-button :label="__('app.common.cancel')" variant="secondary" @pressed="cancel" />
+                <native:hs-button key="create-cancel" :label="__('app.common.cancel')" variant="outline" @pressed="cancel" />
                 <native:hs-button :label="__('app.lists.create')" icon="check" :busy="$busy" :disabled="$busy" @pressed="save" />
             </native:row>
 

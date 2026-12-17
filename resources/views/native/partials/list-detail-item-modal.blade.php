@@ -36,6 +36,7 @@
                 </native:row>
 
                 <native:hs-segmented-tabs
+                    key="item-tabs"
                     :options="[
                         ['id' => 'compra', 'label' => __('app.list_detail.tab_purchase'), 'icon' => 'shopping-basket'],
                         ['id' => 'config', 'label' => __('app.list_detail.tab_config'), 'icon' => 'sliders-horizontal'],
@@ -51,6 +52,7 @@
                         @endif
                         <native:column class="flex-1">
                             <native:hs-select-field
+                                key="item-category-select"
                                 :label="__('app.list_detail.category')"
                                 :value="$draftCategoryName"
                                 :options="array_merge([['id' => '', 'label' => __('app.list_detail.no_category')]], array_map(static fn (string $name): array => ['id' => $name, 'label' => $name], $categoryOptions))"
@@ -65,12 +67,14 @@
                     </native:row>
 
                     <native:hs-field
+                        key="item-icon-search"
                         :placeholder="__('app.list_detail.icon_search')"
                         :value="$iconSearch"
                         @value-changed="setIconSearch"
                     />
 
                     <native:hs-icon-picker
+                        key="item-icon-picker"
                         :icons="$iconNames"
                         :selected="$selectedIconName"
                         :columns="6"
@@ -87,6 +91,7 @@
                     <native:row class="w-full row items-end gap-2">
                         <native:column class="flex-1">
                             <native:hs-field
+                                key="item-product"
                                 :label="__('app.list_detail.product')"
                                 :value="$openItemName"
                                 :disabled="true"
@@ -94,6 +99,7 @@
                         </native:column>
                         <native:column class="w-[112]">
                             <native:hs-field
+                                key="item-quantity"
                                 :label="__('app.list_detail.quantity')"
                                 :value="$quantityDisplay"
                                 :placeholder="__('app.list_detail.quantity_placeholder')"
@@ -104,6 +110,7 @@
                     </native:row>
 
                     <native:hs-field
+                        key="item-note"
                         :label="__('app.list_detail.note')"
                         :value="$draftNotes"
                         :placeholder="__('app.list_detail.note_placeholder')"
@@ -123,8 +130,8 @@
         </native:scroll-view>
 
         <native:row class="w-full row items-center justify-end gap-2">
-            <native:hs-button :label="__('app.common.cancel')" variant="secondary" @pressed="closeItem" />
-            <native:hs-button :label="__('app.list_detail.save')" icon="check" @pressed="saveItem" />
+            <native:hs-button key="item-cancel" :label="__('app.common.cancel')" variant="outline" @pressed="closeItem" />
+            <native:hs-button key="item-save" :label="__('app.list_detail.save')" icon="check" @pressed="saveItem" />
         </native:row>
     </native:column>
 </native:bottom-sheet>
