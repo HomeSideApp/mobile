@@ -477,8 +477,20 @@ final class ListDetail extends NativeComponent
 
     private function productAlreadyPending(string $productId): bool
     {
+        if ($productId === '') {
+            return false;
+        }
+
         foreach ($this->listItems() as $item) {
             if ((string) ($item['product_id'] ?? '') === $productId && ! ($item['is_checked'] ?? false)) {
+                return true;
+            }
+        }
+
+        // Lista recién traída del servidor (sin espejo): los pendientes pintados
+        // también cuentan para descartar duplicados.
+        foreach ($this->pending as $item) {
+            if ((string) ($item['product_id'] ?? '') === $productId && ! ($item['checked'] ?? false)) {
                 return true;
             }
         }
@@ -497,6 +509,16 @@ final class ListDetail extends NativeComponent
         foreach ($this->listItems() as $item) {
             if (! ($item['is_checked'] ?? false)
                 && mb_strtolower(trim((string) ($item['custom_name'] ?? ''))) === $needle) {
+                return true;
+            }
+        }
+
+        foreach ($this->pending as $item) {
+            $isCustom = ($item['product_id'] ?? null) === null || ($item['product_id'] ?? '') === '';
+
+            if ($isCustom
+                && ! ($item['checked'] ?? false)
+                && mb_strtolower(trim((string) ($item['custom_name'] ?? $item['name'] ?? ''))) === $needle) {
                 return true;
             }
         }
@@ -520,19 +542,95 @@ final class ListDetail extends NativeComponent
             }
         }
 
+        // También los pendientes pintados desde la API (lista sin espejo).
+        foreach ($this->pending as $item) {
+            if (! ($item['checked'] ?? false) && ! empty($item['product_id'])) {
+                $pendingIds[(string) $item['product_id']] = true;
+            }
+        }
+
         return array_values(array_filter(
             $this->recent,
             static fn (array $product): bool => ! isset($pendingIds[(string) ($product['id'] ?? '')]),
         ));
     }
 
+    /**
+     * El servidor devuelve íconos como archivos .webp; el selector del paquete
+     * usa el catálogo cerrado de Lucide. Se mapea nombre Lucide => archivo del
+     * servidor para no cambiar lo que se guarda.
+     *
+     * @return array<string, string>
+     */
+    public function pilotIconMap(): array
+    {
+        $term = mb_strtolower(trim($this->iconSearch));
+        $map = [];
+
+        foreach ($this->icons as $icon) {
+            $server = (string) ($icon['name'] ?? '');
+
+            if ($server === '') {
+                continue;
+            }
+
+            $lucide = $this->lucideForIcon($server);
+
+            if ($lucide === null || isset($map[$lucide])) {
+                continue;
+            }
+
+            if ($term !== ''
+                && ! str_contains($lucide, $term)
+                && ! str_contains(strtolower($server), $term)) {
+                continue;
+            }
+
+            $map[$lucide] = $server;
+        }
+
+        return $map;
+    }
+
+    private function lucideForIcon(string $server): ?string
+    {
+        $base = strtolower((string) pathinfo($server, PATHINFO_FILENAME));
+        $base = str_replace(['_', ' '], '-', $base);
+
+        $aliases = [
+            'bread' => 'croissant',
+            'basket' => 'shopping-basket',
+            'spray' => 'spray-can',
+        ];
+
+        $candidate = $aliases[$base] ?? $base;
+
+        return \HomeSide\NativeUi\Support\Icon\IconCatalog::has($candidate) ? $candidate : null;
+    }
+
     /** @return list<string> */
     public function pilotIconNames(): array
     {
-        return array_values(array_map(
-            static fn (array $icon): string => (string) $icon['name'],
-            $this->filteredIcons(),
-        ));
+        return array_keys($this->pilotIconMap());
+    }
+
+    public function pilotSelectedIcon(): string
+    {
+        $lucide = $this->lucideForIcon($this->draftIcon);
+
+        return $lucide !== null && isset($this->pilotIconMap()[$lucide]) ? $lucide : '';
+    }
+
+    public function selectPilotIcon(string $lucide): void
+    {
+        $server = $this->pilotIconMap()[$lucide] ?? null;
+
+        if ($server === null) {
+            return;
+        }
+
+        $this->draftIcon = $server;
+        $this->iconPickerOpen = false;
     }
 
     public function selectedCategoryColor(): string
@@ -1160,6 +1258,7 @@ final class ListDetail extends NativeComponent
     {
         $this->openItemId = null;
         $this->openItemName = '';
+        $this->itemTab = 'compra';
         $this->iconPickerOpen = false;
         $this->itemError = null;
         $this->itemNotice = null;
@@ -1566,6 +1665,12 @@ final class ListDetail extends NativeComponent
         return [
             'id' => $id,
             'name' => $name,
+            'product_id' => is_string($item['product_id'] ?? null) && $item['product_id'] !== ''
+                ? $item['product_id']
+                : (is_array($product) && is_string($product['id'] ?? null) ? $product['id'] : null),
+            'custom_name' => is_string($item['custom_name'] ?? null) && $item['custom_name'] !== ''
+                ? $item['custom_name']
+                : null,
             'icon_url' => ProductIcon::url($icon),
             'image_url' => $hasImage
                 ? $images->url(
@@ -1669,6 +1774,7 @@ final class ListDetail extends NativeComponent
             return view('native.list-detail-pilot', [
                 'recentVisible' => $this->visibleRecent(),
                 'iconNames' => $this->pilotIconNames(),
+                'selectedIconName' => $this->pilotSelectedIcon(),
                 'selectedCategoryColor' => $this->selectedCategoryColor(),
             ]);
         }

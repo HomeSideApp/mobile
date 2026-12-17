@@ -219,6 +219,7 @@
 
     @include('native.partials.list-detail-item-modal', [
         'iconNames' => $iconNames,
+        'selectedIconName' => $selectedIconName,
         'selectedCategoryColor' => $selectedCategoryColor,
     ])
 </native:column>
