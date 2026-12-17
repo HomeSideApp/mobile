@@ -40,6 +40,68 @@
                     </column>
                 @endif
 
+                @if (count(array_filter($pending, fn (array $item): bool => $item['failed'])) > 0)
+                    <native:hs-toast
+                        tone="error"
+                        :title="trans_choice('app.list_detail.failed_notice', count(array_filter($pending, fn (array $item): bool => $item['failed'])), ['count' => count(array_filter($pending, fn (array $item): bool => $item['failed']))])"
+                        :description="__('app.list_detail.failed_hint')"
+                        :action-label="__('app.list_detail.retry_failed')"
+                        :dismissible="false"
+                        @action-requested="retryFailed"
+                    />
+                @endif
+
+                @if ($showPending && $pendingCount > 0)
+                    <native:hs-toast
+                        tone="warning"
+                        :title="trans_choice('app.list_detail.pending_count', $pendingCount, ['count' => $pendingCount])"
+                        :description="__('app.list_detail.pending_hint')"
+                        :dismissible="false"
+                    />
+                @endif
+
+                @if ($offline)
+                    <native:hs-badge :label="__('app.offline.offline')" tone="info" icon="cloud" />
+                @endif
+
+                @if ($pending === [])
+                    <native:hs-empty-state
+                        :title="__('app.list_detail.nothing_pending')"
+                        :body="__('app.list_detail.nothing_pending_hint')"
+                        icon="shopping-basket"
+                    />
+                @else
+                    @foreach (array_chunk($pending, 3) as $row)
+                        <row class="w-full gap-2 items-start">
+                            @foreach ($row as $item)
+                                @php
+                                    $qtyValue = $item['quantity'] !== null
+                                        ? rtrim(rtrim(number_format((float) $item['quantity'], 2, '.', ''), '0'), '.')
+                                        : '';
+                                    $qtyLabel = trim($qtyValue.' '.($item['unit'] ?? ''));
+                                    $imageSource = $item['image_url'] ?? $item['icon_url'] ?? '';
+                                @endphp
+                                <native:hs-product-tile
+                                    key="product-{{ $item['id'] }}"
+                                    :item-id="$item['id']"
+                                    :title="$item['name']"
+                                    :quantity-label="$qtyLabel"
+                                    icon="shopping-basket"
+                                    :image-source="$imageSource"
+                                    :category-color="$item['color']"
+                                    :checked="$item['checked']"
+                                    :failed="$item['failed']"
+                                    @toggle-requested="toggle"
+                                    @edit-requested="openItem"
+                                />
+                            @endforeach
+                            @for ($filler = count($row); $filler < 3; $filler++)
+                                <native:column class="flex-1"></native:column>
+                            @endfor
+                        </row>
+                    @endforeach
+                @endif
+
                 {{-- Recientes --}}
                 @if (count($recent) > 0 && trim((string) $search) === '')
                     <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.picker.recent') }}</native:text>
@@ -109,67 +171,6 @@
                     @endforeach
                 @endif
 
-                @if (count(array_filter($pending, fn (array $item): bool => $item['failed'])) > 0)
-                    <native:hs-toast
-                        tone="error"
-                        :title="trans_choice('app.list_detail.failed_notice', count(array_filter($pending, fn (array $item): bool => $item['failed'])), ['count' => count(array_filter($pending, fn (array $item): bool => $item['failed']))])"
-                        :description="__('app.list_detail.failed_hint')"
-                        :action-label="__('app.list_detail.retry_failed')"
-                        :dismissible="false"
-                        @action-requested="retryFailed"
-                    />
-                @endif
-
-                @if ($showPending && $pendingCount > 0)
-                    <native:hs-toast
-                        tone="warning"
-                        :title="trans_choice('app.list_detail.pending_count', $pendingCount, ['count' => $pendingCount])"
-                        :description="__('app.list_detail.pending_hint')"
-                        :dismissible="false"
-                    />
-                @endif
-
-                @if ($offline)
-                    <native:hs-badge :label="__('app.offline.offline')" tone="info" icon="cloud" />
-                @endif
-
-                @if ($pending === [])
-                    <native:hs-empty-state
-                        :title="__('app.list_detail.nothing_pending')"
-                        :body="__('app.list_detail.nothing_pending_hint')"
-                        icon="shopping-basket"
-                    />
-                @else
-                    @foreach (array_chunk($pending, 3) as $row)
-                        <row class="w-full gap-2 items-start">
-                            @foreach ($row as $item)
-                                @php
-                                    $qtyValue = $item['quantity'] !== null
-                                        ? rtrim(rtrim(number_format((float) $item['quantity'], 2, '.', ''), '0'), '.')
-                                        : '';
-                                    $qtyLabel = trim($qtyValue.' '.($item['unit'] ?? ''));
-                                    $imageSource = $item['image_url'] ?? $item['icon_url'] ?? '';
-                                @endphp
-                                <native:hs-product-tile
-                                    key="product-{{ $item['id'] }}"
-                                    :item-id="$item['id']"
-                                    :title="$item['name']"
-                                    :quantity-label="$qtyLabel"
-                                    icon="shopping-basket"
-                                    :image-source="$imageSource"
-                                    :category-color="$item['color']"
-                                    :checked="$item['checked']"
-                                    :failed="$item['failed']"
-                                    @toggle-requested="toggle"
-                                    @edit-requested="openItem"
-                                />
-                            @endforeach
-                            @for ($filler = count($row); $filler < 3; $filler++)
-                                <native:column class="flex-1"></native:column>
-                            @endfor
-                        </row>
-                    @endforeach
-                @endif
             @endif
         </column>
     </scroll-view>

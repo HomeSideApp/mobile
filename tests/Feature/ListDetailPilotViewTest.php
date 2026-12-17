@@ -130,4 +130,36 @@ class ListDetailPilotViewTest extends TestCase
 
         self::assertSame(0, OutboxEntry::query()->count(), 'long press must not toggle');
     }
+
+    public function test_tapping_a_pilot_recent_chip_adds_the_product(): void
+    {
+        config()->set('homeside-ui.pilot.list_detail', true);
+        $this->connect();
+        Http::fake([
+            '*/api/v1/sync/changes*' => Http::response(['data' => [
+                'cursor' => 'c1', 'has_more' => false,
+                'changes' => ['lists' => [], 'list_items' => []],
+                'deleted' => ['lists' => [], 'list_items' => [], 'economy_transactions' => []],
+            ]]),
+            '*/api/v1/lists/list-1' => Http::response(['data' => [
+                'id' => 'list-1', 'name' => 'Compra semanal', 'household_id' => null, 'items' => [],
+            ]]),
+            '*/api/v1/products/recent*' => Http::response(['data' => [
+                ['id' => 'product-1', 'name' => 'Leche', 'icon' => 'milk.webp', 'category' => ['id' => 'cat-1', 'name' => 'Lácteos', 'color' => '#42A5F5']],
+            ]]),
+            '*/api/v1/categories*' => Http::response(['data' => [
+                ['id' => 'cat-1', 'name' => 'Lácteos', 'color' => '#42A5F5'],
+            ]]),
+            '*/api/v1/products?perPage=100*' => Http::response(['data' => []]),
+            '*/api/v1/me' => Http::response(['data' => $this->me(['active_household_id' => null])]),
+        ]);
+
+        Native::test(ListDetail::class, ['list' => 'list-1'])
+            ->tap('product-1');
+
+        $entry = OutboxEntry::query()->where('entity', 'list_items')->where('op', 'post')->first();
+        self::assertNotNull($entry, 'tapping a recent chip must enqueue a POST for the new item');
+        self::assertSame('/v1/lists/list-1/items', $entry->path);
+        self::assertSame('product-1', $entry->body()['product_id']);
+    }
 }

@@ -106,6 +106,127 @@ final class Lists extends NativeComponent
         $this->navigate('/lists/create');
     }
 
+    // ── Ajustes de la lista (menú de la tarjeta) ─────────────────────────
+
+    public ?string $menuListId = null;
+
+    public string $menuListName = '';
+
+    public ?string $menuHouseholdId = null;
+
+    public bool $listMenuOpen = false;
+
+    public string $renameDraft = '';
+
+    public bool $confirmDelete = false;
+
+    public ?string $menuError = null;
+
+    public function openListMenu(string $listId): void
+    {
+        $this->menuError = null;
+        $this->confirmDelete = false;
+
+        $found = null;
+
+        foreach ($this->personal as $list) {
+            if ((string) ($list['id'] ?? '') === $listId) {
+                $found = ['name' => (string) ($list['name'] ?? ''), 'household' => null];
+
+                break;
+            }
+        }
+
+        if ($found === null) {
+            foreach ($this->householdLists as $list) {
+                if ((string) ($list['id'] ?? '') === $listId) {
+                    $found = ['name' => (string) ($list['name'] ?? ''), 'household' => $this->activeHouseholdId];
+
+                    break;
+                }
+            }
+        }
+
+        if ($found === null) {
+            return;
+        }
+
+        $this->menuListId = $listId;
+        $this->menuListName = $found['name'];
+        $this->menuHouseholdId = $found['household'];
+        $this->renameDraft = $found['name'];
+        $this->listMenuOpen = true;
+    }
+
+    public function closeListMenu(): void
+    {
+        $this->listMenuOpen = false;
+        $this->confirmDelete = false;
+        $this->menuError = null;
+    }
+
+    public function setRenameDraft(?string $value = null): void
+    {
+        $this->renameDraft = (string) $value;
+    }
+
+    public function renameList(): void
+    {
+        if ($this->menuListId === null || trim($this->renameDraft) === '') {
+            return;
+        }
+
+        $this->menuError = null;
+
+        try {
+            (new ListsService)->rename($this->menuListId, $this->renameDraft, $this->menuHouseholdId);
+        } catch (HomesideException $exception) {
+            $this->needsLogin = $this->needsLogin || $exception->requiresLogin();
+            $this->menuError = $exception->getMessage();
+
+            return;
+        }
+
+        $this->menuListName = trim($this->renameDraft);
+        $this->listMenuOpen = false;
+        $this->load();
+    }
+
+    public function requestDeleteList(): void
+    {
+        $this->menuError = null;
+        $this->confirmDelete = true;
+    }
+
+    public function cancelDeleteList(): void
+    {
+        $this->menuError = null;
+        $this->confirmDelete = false;
+    }
+
+    public function deleteList(): void
+    {
+        if ($this->menuListId === null) {
+            return;
+        }
+
+        $this->menuError = null;
+
+        try {
+            (new ListsService)->delete($this->menuListId, $this->menuHouseholdId);
+        } catch (HomesideException $exception) {
+            $this->needsLogin = $this->needsLogin || $exception->requiresLogin();
+            $this->menuError = $exception->getMessage();
+
+            return;
+        }
+
+        app(LocalStore::class)->forget(LocalStore::LISTS, $this->menuListId);
+        $this->listMenuOpen = false;
+        $this->confirmDelete = false;
+        $this->load();
+    }
+
     public function goToLogin(): void
     {
         $this->navigate('/login');

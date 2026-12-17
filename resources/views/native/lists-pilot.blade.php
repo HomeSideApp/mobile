@@ -51,6 +51,7 @@
                             :scope-label="__('app.lists.personal')"
                             :show-progress="false"
                             @open-requested="openList"
+                            @menu-requested="openListMenu"
                         />
                     @endforeach
                 @endif
@@ -65,6 +66,7 @@
                             :scope-label="__('app.lists.shared')"
                             :show-progress="false"
                             @open-requested="openHouseholdList"
+                            @menu-requested="openListMenu"
                         />
                     @empty
                         <native:text class="text-sm text-theme-on-surface-variant">{{ __('app.lists.household_empty') }}</native:text>
@@ -86,4 +88,38 @@
 
         </native:column>
     </native:scroll-view>
+
+    <native:bottom-sheet :visible="$listMenuOpen" @dismiss="closeListMenu" detents="medium">
+        <native:column class="w-full gap-3 p-5">
+            <native:hs-sheet-header
+                :title="__('app.list_detail.actions')"
+                :subtitle="$menuListName"
+                @dismissed="closeListMenu"
+            />
+            <native:hs-field
+                :label="__('app.list_detail.rename')"
+                :value="$renameDraft"
+                @value-changed="setRenameDraft"
+            />
+            @if (filled($menuError))
+                <native:hs-status-banner tone="error" :message="$menuError" />
+            @endif
+            <native:row class="w-full row items-center gap-2">
+                <native:hs-button :label="__('app.list_detail.save')" icon="check" @pressed="renameList" />
+                <native:hs-button :label="__('app.common.cancel')" variant="secondary" @pressed="closeListMenu" />
+            </native:row>
+
+            <native:hs-confirm-dialog
+                :visible="$confirmDelete"
+                :title="__('app.list_detail.delete_confirm', ['name' => $menuListName])"
+                :confirm-label="__('app.list_detail.delete_list')"
+                :cancel-label="__('app.common.cancel')"
+                @confirmed="deleteList"
+                @dismissed="cancelDeleteList"
+            />
+            @if (! $confirmDelete)
+                <native:hs-button :label="__('app.list_detail.delete_list')" icon="trash-2" variant="destructive" @pressed="requestDeleteList" />
+            @endif
+        </native:column>
+    </native:bottom-sheet>
 </native:column>
