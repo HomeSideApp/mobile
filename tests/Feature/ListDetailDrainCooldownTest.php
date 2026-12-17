@@ -255,7 +255,8 @@ class ListDetailDrainCooldownTest extends TestCase
         $this->assertCount(1, $this->pushes);
 
         // Dentro del enfriamiento, un gesto del usuario drena igual.
-        $screen->call('addProduct', 'product-1', 'Leche', 'milk');
+        // Otro producto (product-1 ya está pendiente y los duplicados se descartan).
+        $screen->call('addProduct', 'product-2', 'Pan', 'bread');
 
         $this->assertCount(2, $this->pushes, 'El drenado del gesto no se frena por el enfriamiento.');
         $this->assertSame(0, app(Outbox::class)->pending());

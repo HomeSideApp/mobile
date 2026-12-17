@@ -343,6 +343,20 @@ return [
     ],
 
     'list_detail' => [
+
+        'edit_product' => 'Editar producto',
+
+        'tab_purchase' => 'Compra',
+
+        'tab_config' => 'Configuración',
+
+        'product' => 'Producto',
+
+        'photo_missing' => 'Sin foto del producto',
+
+        'no_category' => 'Sin categoría',
+
+        'icons_count' => '{1} :count icono|[2,*] :count iconos',
         'title' => 'Lista',
         'add' => 'Agregar ítem',
         'loading' => 'Cargando lista…',

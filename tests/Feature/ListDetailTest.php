@@ -537,6 +537,10 @@ class ListDetailTest extends TestCase
 
     public function test_the_icon_picker_replaces_the_form_and_comes_back(): void
     {
+        if (\App\Support\UiPilot::enabled('list_detail')) {
+            $this->markTestSkipped('legacy sheet toggles the picker full screen; the pilot edits icons in the Configuración tab');
+        }
+
         $this->connect();
         $this->fakeScreen();
         Http::fake(['*/api/v1/icons' => Http::response(['data' => [

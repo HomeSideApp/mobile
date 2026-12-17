@@ -341,6 +341,20 @@ return [
     ],
 
     'list_detail' => [
+
+        'edit_product' => 'Edit product',
+
+        'tab_purchase' => 'Purchase',
+
+        'tab_config' => 'Settings',
+
+        'product' => 'Product',
+
+        'photo_missing' => 'No product photo',
+
+        'no_category' => 'No category',
+
+        'icons_count' => '{1} :count icon|[2,*] :count icons',
         'title' => 'List',
         'add' => 'Add item',
         'loading' => 'Loading list…',

@@ -162,4 +162,143 @@ class ListDetailPilotViewTest extends TestCase
         self::assertSame('/v1/lists/list-1/items', $entry->path);
         self::assertSame('product-1', $entry->body()['product_id']);
     }
+
+    /** @return array<string, mixed> */
+    private function catalogFakes(): array
+    {
+        return [
+            '*/api/v1/sync/changes*' => Http::response(['data' => [
+                'cursor' => 'c1', 'has_more' => false,
+                'changes' => ['lists' => [], 'list_items' => []],
+                'deleted' => ['lists' => [], 'list_items' => [], 'economy_transactions' => []],
+            ]]),
+            '*/api/v1/lists/list-1' => Http::response(['data' => [
+                'id' => 'list-1', 'name' => 'Compra semanal', 'household_id' => null, 'items' => [],
+            ]]),
+            '*/api/v1/products/recent*' => Http::response(['data' => [
+                ['id' => 'product-1', 'name' => 'Leche', 'icon' => null, 'category' => ['id' => 'cat-1', 'name' => 'Lácteos', 'color' => '#42A5F5']],
+            ]]),
+            '*/api/v1/categories*' => Http::response(['data' => [
+                ['id' => 'cat-1', 'name' => 'Lácteos', 'color' => '#42A5F5'],
+            ]]),
+            '*/api/v1/products?perPage=100*' => Http::response(['data' => []]),
+            '*/api/v1/icons*' => Http::response(['data' => []]),
+            '*/api/v1/me' => Http::response(['data' => $this->me(['active_household_id' => null])]),
+        ];
+    }
+
+    public function test_adding_the_same_product_twice_is_discarded_silently(): void
+    {
+        config()->set('homeside-ui.pilot.list_detail', true);
+        $this->connect();
+        Http::fake($this->catalogFakes());
+
+        $component = Native::test(ListDetail::class, ['list' => 'list-1']);
+        $component->call('addProductById', 'product-1');
+        $component->call('addProductById', 'product-1');
+
+        self::assertSame(1, OutboxEntry::query()->where('entity', 'list_items')->where('op', 'post')->count());
+        $component->assertSee('Leche');
+        $component->assertSet('itemError', null);
+        $component->assertSet('error', null);
+    }
+
+    public function test_a_product_already_pending_is_not_offered_in_recents(): void
+    {
+        config()->set('homeside-ui.pilot.list_detail', true);
+        $this->connect();
+        Http::fake($this->catalogFakes());
+
+        $component = Native::test(ListDetail::class, ['list' => 'list-1']);
+        self::assertTrue($this->hasPressableRef($component->tree(), 'product-1'));
+
+        $component->call('addProductById', 'product-1');
+
+        self::assertFalse($this->hasPressableRef($component->tree(), 'product-1'));
+        $component->assertSee('Leche');
+    }
+
+    public function test_search_results_render_as_cards_and_empty_search_offers_quick_add(): void
+    {
+        config()->set('homeside-ui.pilot.list_detail', true);
+        $this->connect();
+        Http::fake(array_merge($this->catalogFakes(), [
+            '*/api/v1/products/search*' => Http::sequence()
+                ->push(['data' => [
+                    ['id' => 'product-9', 'name' => 'Piñones', 'icon' => null, 'category' => ['id' => 'cat-1', 'name' => 'Panadería', 'color' => '#FFA726']],
+                ]])
+                ->push(['data' => [
+                    ['id' => 'product-9', 'name' => 'Piñones', 'icon' => null, 'category' => ['id' => 'cat-1', 'name' => 'Panadería', 'color' => '#FFA726']],
+                ]])
+                ->push(['data' => []])
+                ->push(['data' => []]),
+        ]));
+
+        $component = Native::test(ListDetail::class, ['list' => 'list-1']);
+        $component->set('search', 'pi');
+        $component->call('onSearch', 'pi');
+        $component->assertSee('Piñones');
+        $component->assertSee('Panadería');
+
+        $component->set('search', 'zz');
+        $component->call('onSearch', 'zz');
+        $component->assertSee(__('app.picker.create_and_add', ['query' => 'zz']));
+    }
+
+    public function test_item_modal_has_tabs_and_config_panel(): void
+    {
+        config()->set('homeside-ui.pilot.list_detail', true);
+        $this->connect();
+        Http::fake($this->catalogFakes());
+
+        $component = Native::test(ListDetail::class, ['list' => 'list-1']);
+        $component->call('openItem', 'item-1');
+        $component->assertSee('Editar producto');
+        $component->assertSee('Compra');
+        $component->assertSee('Configuración');
+
+        $component->assertSee('Producto');
+        $component->assertSee('Cantidad');
+
+        $component->call('setItemTab', 'config');
+        $component->assertSet('itemTab', 'config');
+        $component->assertSee(__('app.list_detail.category'));
+        $component->assertSee(__('app.list_detail.no_category'));
+        $component->assertSee(__('app.list_detail.change_icon'));
+    }
+
+    public function test_pilot_toast_dismisses_after_three_seconds_or_on_close(): void
+    {
+        config()->set('homeside-ui.pilot.all', true);
+
+        $component = new ListDetail;
+        $component->pilotToast = 'pending';
+        $component->pilotToastUntil = now()->getTimestamp() - 1;
+        $component->tickPilotToast();
+        self::assertNull($component->pilotToast);
+        self::assertSame('pending', $component->pilotToastDismissed);
+
+        $component = new ListDetail;
+        $component->pilotToast = 'pending';
+        $component->pilotToastUntil = now()->getTimestamp() + 3;
+        $component->dismissPilotToast();
+        self::assertNull($component->pilotToast);
+        self::assertSame('pending', $component->pilotToastDismissed);
+    }
+
+    /** @param array<string, mixed> $node */
+    private function hasPressableRef(array $node, string $ref): bool
+    {
+        if (($node['props']['ref'] ?? null) === $ref) {
+            return true;
+        }
+
+        foreach ($node['children'] ?? [] as $child) {
+            if (is_array($child) && $this->hasPressableRef($child, $ref)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

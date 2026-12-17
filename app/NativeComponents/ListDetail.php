@@ -22,6 +22,7 @@ use HomeSide\Outbox\Outbox;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Native\Mobile\Attributes\On;
+use Native\Mobile\Attributes\Poll;
 use Native\Mobile\Edge\NativeComponent;
 use Native\Mobile\Events\Gallery\MediaSelected;
 
@@ -468,6 +469,192 @@ final class ListDetail extends NativeComponent
         $this->searchDone = false;
     }
 
+    /** @return array<int, array<string, mixed>> */
+    private function listItems(): array
+    {
+        return $this->listId === null ? [] : app(LocalStore::class)->itemsOf($this->listId);
+    }
+
+    private function productAlreadyPending(string $productId): bool
+    {
+        foreach ($this->listItems() as $item) {
+            if ((string) ($item['product_id'] ?? '') === $productId && ! ($item['is_checked'] ?? false)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function customNameAlreadyPending(string $name): bool
+    {
+        $needle = mb_strtolower(trim($name));
+
+        if ($needle === '') {
+            return false;
+        }
+
+        foreach ($this->listItems() as $item) {
+            if (! ($item['is_checked'] ?? false)
+                && mb_strtolower(trim((string) ($item['custom_name'] ?? ''))) === $needle) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Recientes sin los productos que ya están pendientes en esta lista: un
+     * producto no puede estar a la vez en la lista y en "Recientes".
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function visibleRecent(): array
+    {
+        $pendingIds = [];
+
+        foreach ($this->listItems() as $item) {
+            if (! ($item['is_checked'] ?? false) && ! empty($item['product_id'])) {
+                $pendingIds[(string) $item['product_id']] = true;
+            }
+        }
+
+        return array_values(array_filter(
+            $this->recent,
+            static fn (array $product): bool => ! isset($pendingIds[(string) ($product['id'] ?? '')]),
+        ));
+    }
+
+    /** @return list<string> */
+    public function pilotIconNames(): array
+    {
+        return array_values(array_map(
+            static fn (array $icon): string => (string) $icon['name'],
+            $this->filteredIcons(),
+        ));
+    }
+
+    public function selectedCategoryColor(): string
+    {
+        $category = collect($this->categories)->firstWhere('name', $this->draftCategoryName);
+
+        return is_array($category) && is_string($category['color'] ?? null) ? $category['color'] : '';
+    }
+
+    public function setItemTab(?string $value = null): void
+    {
+        $this->itemTab = $value === 'config' ? 'config' : 'compra';
+        $this->itemError = null;
+
+        if ($this->itemTab === 'config' && $this->icons === []) {
+            $this->loadIcons();
+        }
+    }
+
+    public function setDraftQuantity(?string $value = null): void
+    {
+        $this->draftQuantity = (string) $value;
+    }
+
+    public function setDraftUnit(?string $value = null): void
+    {
+        $this->draftUnit = (string) $value;
+    }
+
+    public function setDraftNotes(?string $value = null): void
+    {
+        $this->draftNotes = (string) $value;
+    }
+
+    public function setIconSearch(?string $value = null): void
+    {
+        $this->iconSearch = (string) $value;
+    }
+
+    private function pilotToastCandidate(): ?string
+    {
+        $failed = array_values(array_filter(
+            $this->pending,
+            static fn (array $item): bool => (bool) ($item['failed'] ?? false),
+        ));
+
+        if ($failed !== []) {
+            return 'failed:'.implode(',', array_map(static fn (array $item): string => (string) $item['id'], $failed));
+        }
+
+        if ($this->showPending && $this->pendingCount > 0) {
+            return 'pending';
+        }
+
+        return null;
+    }
+
+    private function syncPilotToast(): void
+    {
+        $candidate = $this->pilotToastCandidate();
+
+        if ($candidate === null) {
+            $this->pilotToast = null;
+            $this->pilotToastUntil = 0;
+            $this->pilotToastDismissed = '';
+
+            return;
+        }
+
+        if ($this->pilotToast === $candidate || $this->pilotToastDismissed === $candidate) {
+            return;
+        }
+
+        $this->pilotToast = $candidate;
+        $this->pilotToastUntil = now()->getTimestamp() + 3;
+    }
+
+    public function dismissPilotToast(): void
+    {
+        if ($this->pilotToast !== null) {
+            $this->pilotToastDismissed = $this->pilotToast;
+        }
+
+        $this->pilotToast = null;
+        $this->pilotToastUntil = 0;
+    }
+
+    /**
+     * Oculta la notificación inferior a los 3 segundos si nadie la cerró.
+     */
+    #[Poll(1000)]
+    public function tickPilotToast(): void
+    {
+        if (! \App\Support\UiPilot::enabled('list_detail')) {
+            return;
+        }
+
+        $now = now()->getTimestamp();
+
+        if ($this->pilotToast !== null && $this->pilotToastUntil > 0 && $now >= $this->pilotToastUntil) {
+            $this->pilotToastDismissed = $this->pilotToast;
+            $this->pilotToast = null;
+            $this->pilotToastUntil = 0;
+
+            return;
+        }
+
+        $candidate = $this->pilotToastCandidate();
+
+        if ($candidate === null) {
+            $this->pilotToast = null;
+            $this->pilotToastDismissed = '';
+
+            return;
+        }
+
+        if ($this->pilotToast === null && $this->pilotToastDismissed !== $candidate) {
+            $this->pilotToast = $candidate;
+            $this->pilotToastUntil = $now + 3;
+        }
+    }
+
     /**
      * Pilot helper: resolves a product from the recents/catalog lists and
      * delegates to addProduct() (UI-007).
@@ -496,6 +683,13 @@ final class ListDetail extends NativeComponent
     public function addProduct(string $productId, string $name = '', ?string $icon = null): void
     {
         if ($this->listId === null || $this->busy) {
+            return;
+        }
+
+        // Ya está pendiente en esta lista: se descarta en silencio (ni ítem
+        // nuevo, ni mensaje). El servidor ya deduplica sus propios pedidos;
+        // el cliente evita encolar la operación repetida.
+        if ($productId !== '' && $this->productAlreadyPending($productId)) {
             return;
         }
 
@@ -590,6 +784,13 @@ final class ListDetail extends NativeComponent
     public function createAndAdd(): void
     {
         if ($this->listId === null || trim($this->search) === '' || $this->busy) {
+            return;
+        }
+
+        // Un producto libre con el mismo nombre ya pendiente: se descarta.
+        if ($this->customNameAlreadyPending($this->search)) {
+            $this->clearSearch();
+
             return;
         }
 
@@ -883,6 +1084,7 @@ final class ListDetail extends NativeComponent
         $this->uploadState = 'idle';
         $this->iconPickerOpen = false;
         $this->iconSearch = '';
+        $this->itemTab = 'compra';
 
         $this->draftQuantity = $item['quantity'] !== null ? (string) $item['quantity'] : '';
         $this->draftUnit = (string) ($item['unit'] ?? '');
@@ -1419,6 +1621,16 @@ final class ListDetail extends NativeComponent
      * con algo —lo normal es que se vacíe en menos de un segundo— y, una vez
      * visible, se queda un mínimo para no desaparecer en el mismo frame.
      */
+    /** Pilot: pestaña activa del modal de producto ('compra' | 'config'). */
+    public string $itemTab = 'compra';
+
+    /** Pilot: notificación inferior activa y su vencimiento (3 s). */
+    public ?string $pilotToast = null;
+
+    public int $pilotToastUntil = 0;
+
+    public string $pilotToastDismissed = '';
+
     public bool $showPending = false;
 
     public int $pendingSince = 0;
@@ -1452,7 +1664,13 @@ final class ListDetail extends NativeComponent
         }
 
         if (\App\Support\UiPilot::enabled('list_detail')) {
-            return view('native.list-detail-pilot');
+            $this->syncPilotToast();
+
+            return view('native.list-detail-pilot', [
+                'recentVisible' => $this->visibleRecent(),
+                'iconNames' => $this->pilotIconNames(),
+                'selectedCategoryColor' => $this->selectedCategoryColor(),
+            ]);
         }
 
         return view('native.list-detail');
