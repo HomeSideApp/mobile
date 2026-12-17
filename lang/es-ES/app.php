@@ -311,6 +311,52 @@ return [
     ],
 
     'lists' => [
+
+        'mis_listas' => 'Mis listas',
+
+        'subtitle' => 'Listas personales y compartidas con tus hogares.',
+
+        'count' => '{1} :count lista|[2,*] :count listas',
+
+        'filter_all' => 'Todas',
+
+        'filter_home' => 'De hogar',
+
+        'filter_personal' => 'Personales',
+
+        'open' => 'Abrir lista',
+
+        'edit' => 'Editar lista',
+
+        'delete' => 'Eliminar lista',
+
+        'pending_count' => '{1} :count pendiente|[2,*] :count pendientes',
+
+        'scope_home' => 'Casa',
+
+        'only_you' => 'Solo para ti',
+
+        'delete_title' => '¿Eliminar lista?',
+
+        'delete_body' => 'Se eliminará la lista «:name» y todos sus productos pendientes.',
+
+        'edit_title' => 'Editar lista',
+
+        'new_title' => 'Crear nueva lista',
+
+        'cover_optional' => 'Foto opcional de portada',
+
+        'cover_change' => 'Cambiar foto',
+
+        'cover_remove' => 'Quitar',
+
+        'icon' => 'Icono',
+
+        'name' => 'Nombre',
+
+        'create' => 'Crear',
+
+        'no_pending' => 'Sin pendientes',
         'title' => 'Listas',
         'search' => 'Buscar una lista',
         'new' => 'Nueva lista',
@@ -331,9 +377,11 @@ return [
     ],
 
     'list_create' => [
+
+        'household_scope' => 'Hogar: :name',
         'title' => 'Nueva lista',
         'name' => 'Nombre de la lista',
-        'name_placeholder' => 'Compra semanal',
+        'name_placeholder' => 'Ej. Compra del viernes',
         'scope' => '¿Para quién es?',
         'personal' => 'Solo para mí',
         'personal_hint' => 'Lista privada, no la ve nadie más.',
@@ -343,6 +391,28 @@ return [
     ],
 
     'list_detail' => [
+
+        'add_placeholder' => 'Añadir producto (ej. Piñones 30 g)…',
+
+        'add_personal_placeholder' => 'Añadir a esta lista personal…',
+
+        'tap_to_add' => 'Toca para añadir',
+
+        'view_grid' => 'Cuadrícula',
+
+        'view_list' => 'Lista',
+
+        'to_buy' => ':count por comprar',
+
+        'hold_to_edit' => 'Mantén pulsado para editar',
+
+        'scope_home_label' => 'Casa',
+
+        'scope_personal_label' => 'Personal',
+
+        'quantity_placeholder' => 'Ej. 6 ud',
+
+        'remove_photo' => 'Quitar',
 
         'edit_product' => 'Editar producto',
 
@@ -372,7 +442,7 @@ return [
         'unit' => 'Unidad',
         'unit_placeholder' => 'kg, un, l',
         'note' => 'Nota',
-        'note_placeholder' => 'Sin sal, marca blanca…',
+        'note_placeholder' => 'Marca, tamaño o preferencia…',
         'save' => 'Guardar',
         'remove' => 'Quitar de la lista',
         'delete_list' => 'Borrar lista',

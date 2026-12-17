@@ -38,12 +38,13 @@ final class ListsMenuTest extends TestCase
         $this->fakeLists();
 
         Native::test(Lists::class)
-            ->tap('menu-list-1')
+            ->tap('edit-list-1')
             ->assertSet('listMenuOpen', true)
             ->assertSet('menuListId', 'list-1')
             ->assertSet('renameDraft', 'Compra semanal')
-            ->assertSee(__('app.list_detail.rename'))
-            ->assertSee(__('app.list_detail.delete_list'));
+            ->assertSee(__('app.lists.edit_title'))
+            ->assertSee(__('app.lists.icon'))
+            ->assertSee(__('app.lists.delete'));
     }
 
     public function test_renaming_the_list_from_the_sheet_sends_a_put(): void
@@ -51,7 +52,7 @@ final class ListsMenuTest extends TestCase
         $this->connect();
         $this->fakeLists();
 
-        $component = Native::test(Lists::class)->tap('menu-list-1');
+        $component = Native::test(Lists::class)->tap('edit-list-1');
         $component->set('renameDraft', 'Compra del sábado');
         $component->call('renameList');
 
@@ -66,9 +67,9 @@ final class ListsMenuTest extends TestCase
         $this->connect();
         $this->fakeLists();
 
-        $component = Native::test(Lists::class)->tap('menu-list-1');
-        $component->call('requestDeleteList');
+        $component = Native::test(Lists::class)->tap('delete-list-1');
         $component->assertSet('confirmDelete', true);
+        $component->assertSee(__('app.lists.delete_title'));
 
         Http::assertNotSent(fn ($request): bool => $request->method() === 'DELETE');
 
@@ -77,5 +78,26 @@ final class ListsMenuTest extends TestCase
         Http::assertSent(fn ($request): bool => $request->method() === 'DELETE'
             && str_contains($request->url(), '/api/v1/lists/list-1'));
         $component->assertSet('listMenuOpen', false);
+    }
+
+    public function test_list_filter_and_local_icon_preferences_work(): void
+    {
+        $this->connect();
+        $this->fakeLists();
+
+        $component = Native::test(Lists::class);
+        self::assertCount(1, $component->get('personal'));
+
+        $component->call('setListFilter', 'home');
+        $component->assertSet('listFilter', 'home');
+        self::assertCount(0, $component->instance()->visibleLists());
+
+        $component->call('setListFilter', 'all');
+        $component->call('openListMenu', 'list-1');
+        $component->call('setMenuIcon', 'tent-tree');
+        $component->call('renameList');
+
+        self::assertSame('tent-tree', \App\Support\ListPreferences::icon('list-1', []));
+        self::assertSame('tent-tree', \App\Support\ListPreferences::icon('list-1', ['household_id' => 'h1']));
     }
 }

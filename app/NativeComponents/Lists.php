@@ -11,8 +11,11 @@ use App\Services\Offline\LocalStore;
 use App\Services\Offline\SyncEngine;
 use App\Services\Settings\LocaleService;
 use App\Support\Concerns\HasHouseholdSwitcher;
+use App\Support\ListPreferences;
 use Illuminate\View\View;
+use Native\Mobile\Attributes\On;
 use Native\Mobile\Edge\NativeComponent;
+use Native\Mobile\Events\Gallery\MediaSelected;
 
 /**
  * Listas de la compra del usuario: las personales y las del hogar activo.
@@ -39,6 +42,13 @@ final class Lists extends NativeComponent
     public ?string $activeHouseholdName = null;
 
     public string $search = '';
+
+    /** Filtro de "Mis listas": all | home | personal */
+    public string $listFilter = 'all';
+
+    public string $menuListIcon = 'shopping-basket';
+
+    public string $menuListCover = '';
 
     public bool $loading = true;
 
@@ -155,6 +165,8 @@ final class Lists extends NativeComponent
         $this->menuListName = $found['name'];
         $this->menuHouseholdId = $found['household'];
         $this->renameDraft = $found['name'];
+        $this->menuListIcon = ListPreferences::icon($listId, ['household_id' => $found['household']]);
+        $this->menuListCover = ListPreferences::cover($listId);
         $this->listMenuOpen = true;
     }
 
@@ -163,6 +175,156 @@ final class Lists extends NativeComponent
         $this->listMenuOpen = false;
         $this->confirmDelete = false;
         $this->menuError = null;
+    }
+
+    public function setListFilter(?string $value = null): void
+    {
+        $this->listFilter = in_array($value, ['all', 'home', 'personal'], true) ? (string) $value : 'all';
+    }
+
+    public function openPilotList(string $listId): void
+    {
+        foreach ($this->householdLists as $list) {
+            if ((string) ($list['id'] ?? '') === $listId) {
+                $this->openHouseholdList($listId);
+
+                return;
+            }
+        }
+
+        $this->openList($listId);
+    }
+
+    public function setMenuIcon(string $icon): void
+    {
+        if (in_array($icon, ListPreferences::ICONS, true)) {
+            $this->menuListIcon = $icon;
+        }
+    }
+
+    public function pickListCover(): void
+    {
+        if ($this->menuListId === null) {
+            return;
+        }
+
+        $this->menuError = null;
+
+        if (! ListPreferences::pickCover()) {
+            $this->menuError = __('app.list_detail.photo_unavailable');
+        }
+    }
+
+    public function removeListCover(): void
+    {
+        $this->menuListCover = '';
+    }
+
+    /** @param array<int, mixed> $files */
+    #[On(MediaSelected::class)]
+    public function onMediaSelected(bool $success = false, array $files = []): void
+    {
+        if (! $success || $files === [] || $this->menuListId === null) {
+            return;
+        }
+
+        $cover = ListPreferences::storeCover($files);
+
+        if ($cover === null) {
+            $this->menuError = __('app.list_detail.photo_failed');
+
+            return;
+        }
+
+        $this->menuListCover = $cover;
+    }
+
+    public function askDeleteList(string $listId): void
+    {
+        $this->menuError = null;
+        $this->confirmDelete = false;
+
+        $found = null;
+
+        foreach ($this->personal as $list) {
+            if ((string) ($list['id'] ?? '') === $listId) {
+                $found = ['name' => (string) ($list['name'] ?? ''), 'household' => null];
+
+                break;
+            }
+        }
+
+        if ($found === null) {
+            foreach ($this->householdLists as $list) {
+                if ((string) ($list['id'] ?? '') === $listId) {
+                    $found = ['name' => (string) ($list['name'] ?? ''), 'household' => $this->activeHouseholdId];
+
+                    break;
+                }
+            }
+        }
+
+        if ($found === null) {
+            return;
+        }
+
+        $this->menuListId = $listId;
+        $this->menuListName = $found['name'];
+        $this->menuHouseholdId = $found['household'];
+        $this->listMenuOpen = false;
+        $this->confirmDelete = true;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function visibleLists(): array
+    {
+        $all = [];
+
+        foreach ($this->householdLists as $list) {
+            $all[] = $list + ['is_household' => true];
+        }
+
+        foreach ($this->personal as $list) {
+            $all[] = $list + ['is_household' => false];
+        }
+
+        if ($this->listFilter === 'home') {
+            $all = array_values(array_filter($all, static fn (array $l): bool => (bool) $l['is_household']));
+        } elseif ($this->listFilter === 'personal') {
+            $all = array_values(array_filter($all, static fn (array $l): bool => ! $l['is_household']));
+        }
+
+        return array_values($all);
+    }
+
+    /** @param array<string, mixed> $list */
+    public function listScopeLabel(array $list): string
+    {
+        if ((bool) ($list['is_household'] ?? false)) {
+            $name = (string) ($list['household_name'] ?? '');
+
+            return $name !== '' ? $name : __('app.lists.scope_home');
+        }
+
+        return __('app.lists.personal');
+    }
+
+    /** @param array<string, mixed> $list */
+    public function listPendingLabel(array $list): string
+    {
+        $count = (int) ($list['pending_count'] ?? 0);
+
+        return $count > 0
+            ? trans_choice('app.lists.pending_count', $count, ['count' => $count])
+            : '';
+    }
+
+    /** @param array<string, mixed> $list */
+    public function listSubtitle(array $list): string
+    {
+        $pending = $this->listPendingLabel($list);
+
+        return $this->listScopeLabel($list).' · '.($pending !== '' ? $pending : __('app.lists.no_pending'));
     }
 
     public function setRenameDraft(?string $value = null): void
@@ -186,6 +348,11 @@ final class Lists extends NativeComponent
 
             return;
         }
+
+        ListPreferences::put($this->menuListId, [
+            'icon' => $this->menuListIcon,
+            'cover' => $this->menuListCover,
+        ]);
 
         $this->menuListName = trim($this->renameDraft);
         $this->listMenuOpen = false;
@@ -221,6 +388,7 @@ final class Lists extends NativeComponent
             return;
         }
 
+        ListPreferences::forget($this->menuListId);
         app(LocalStore::class)->forget(LocalStore::LISTS, $this->menuListId);
         $this->listMenuOpen = false;
         $this->confirmDelete = false;
@@ -380,12 +548,25 @@ final class Lists extends NativeComponent
         return array_map(function (array $list): array {
             $household = is_array($list['household'] ?? null) ? $list['household'] : null;
 
+            $id = (string) ($list['id'] ?? '');
+
+            $pending = 0;
+
+            foreach (app(LocalStore::class)->itemsOf($id) as $item) {
+                if (! ($item['is_checked'] ?? false)) {
+                    $pending++;
+                }
+            }
+
             return [
-                'id' => (string) ($list['id'] ?? ''),
+                'id' => $id,
                 'name' => (string) ($list['name'] ?? 'Lista'),
                 'household_id' => is_string($list['household_id'] ?? null) ? $list['household_id'] : null,
                 'household_name' => is_string($household['name'] ?? null) ? $household['name'] : null,
                 'updated_at' => is_string($list['updated_at'] ?? null) ? $list['updated_at'] : null,
+                'icon' => ListPreferences::icon($id, $list),
+                'cover' => ListPreferences::cover($id),
+                'pending_count' => $pending,
             ];
         }, $lists);
     }

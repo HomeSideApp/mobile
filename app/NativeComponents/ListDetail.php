@@ -650,6 +650,61 @@ final class ListDetail extends NativeComponent
         }
     }
 
+    public function setViewMode(?string $value = null): void
+    {
+        $this->viewMode = $value === 'list' ? 'list' : 'grid';
+    }
+
+    /** Nombre Lucide permitido para un icono del servidor ('' si no hay). */
+    public function lucideNameForIcon(?string $icon): string
+    {
+        if (! is_string($icon) || $icon === '') {
+            return '';
+        }
+
+        return $this->lucideForIcon($icon) ?? '';
+    }
+
+    public function scopeLabelText(): string
+    {
+        return $this->householdId !== null && $this->householdId !== ''
+            ? __('app.list_detail.scope_home_label')
+            : __('app.list_detail.scope_personal_label');
+    }
+
+    public function scopeIconName(): string
+    {
+        return $this->householdId !== null && $this->householdId !== '' ? 'home' : 'lock';
+    }
+
+    public function subtitleText(): string
+    {
+        return $this->scopeLabelText()
+            .' · '.__('app.list_detail.to_buy', ['count' => count($this->pending)])
+            .' · '.__('app.list_detail.hold_to_edit');
+    }
+
+    public function quantityDisplay(): string
+    {
+        return trim($this->draftQuantity.' '.$this->draftUnit);
+    }
+
+    /** La cantidad del diseño es un solo campo ("6 ud"): se separa número y unidad. */
+    public function setQuantityText(?string $value = null): void
+    {
+        $text = trim((string) $value);
+
+        if (preg_match('/^([0-9]+(?:[.,][0-9]+)?)\s*(.*)$/', $text, $m) === 1) {
+            $this->draftQuantity = str_replace(',', '.', $m[1]);
+            $this->draftUnit = trim($m[2]);
+
+            return;
+        }
+
+        $this->draftQuantity = '';
+        $this->draftUnit = $text;
+    }
+
     public function setDraftQuantity(?string $value = null): void
     {
         $this->draftQuantity = (string) $value;
@@ -1729,6 +1784,9 @@ final class ListDetail extends NativeComponent
     /** Pilot: pestaña activa del modal de producto ('compra' | 'config'). */
     public string $itemTab = 'compra';
 
+    /** Pilot: vista de pendientes ('grid' | 'list'). */
+    public string $viewMode = 'grid';
+
     /** Pilot: notificación inferior activa y su vencimiento (3 s). */
     public ?string $pilotToast = null;
 
@@ -1771,11 +1829,22 @@ final class ListDetail extends NativeComponent
         if (\App\Support\UiPilot::enabled('list_detail')) {
             $this->syncPilotToast();
 
+            $tileIcons = [];
+
+            foreach ($this->pending as $item) {
+                $tileIcons[(string) $item['id']] = $this->lucideNameForIcon(is_string($item['icon'] ?? null) ? $item['icon'] : null);
+            }
+
             return view('native.list-detail-pilot', [
                 'recentVisible' => $this->visibleRecent(),
                 'iconNames' => $this->pilotIconNames(),
                 'selectedIconName' => $this->pilotSelectedIcon(),
                 'selectedCategoryColor' => $this->selectedCategoryColor(),
+                'tileIcons' => $tileIcons,
+                'scopeLabel' => $this->scopeLabelText(),
+                'scopeIcon' => $this->scopeIconName(),
+                'subtitleText' => $this->subtitleText(),
+                'quantityDisplay' => $this->quantityDisplay(),
             ]);
         }
 

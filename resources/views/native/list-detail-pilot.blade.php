@@ -1,10 +1,12 @@
-{{-- UI-007 pilot view: same ListDetail state/methods, rendered with homeside/nativephp-ui
-     components. Enabled with config('homeside-ui.pilot.list_detail'). --}}
+{{-- ListDetail pilot: final design ("Compra semanal" / "Farmacia y recados"):
+     back + scope pills, title/subtitle, quick-add, grid/list switch, pending
+     items, recents, categories and bottom notification. --}}
 <native:column class="w-full h-full bg-theme-background">
     @php
         $pilotSearch = (string) ($search ?? '');
         $pilotSearching = (bool) ($searching ?? false);
         $pilotError = (string) ($listError ?? '');
+        $isHouseholdList = $householdId !== null && $householdId !== '';
     @endphp
     <scroll-view class="w-full flex-1">
         <column class="w-full gap-3 p-4">
@@ -13,13 +15,30 @@
             @elseif ($loading && $pending === [])
                 <native:hs-loading-state :label="__('app.list_detail.loading')" />
             @else
+                <native:row class="w-full row items-center justify-between gap-2">
+                    <native:pressable class="row items-center gap-1 rounded-full border border-theme-outline-variant bg-theme-surface px-3 py-2" @press="back">
+                        <native:hs-icon name="arrow-left" size="14" tint="on-surface" />
+                        <native:text class="text-xs font-semibold text-theme-on-surface">{{ __('app.lists.mis_listas') }}</native:text>
+                    </native:pressable>
+                    <native:row class="row items-center gap-1 rounded-full border border-theme-outline-variant bg-theme-surface px-3 py-2">
+                        <native:hs-icon name="{{ $scopeIcon }}" size="12" tint="on-surface-variant" />
+                        <native:text class="text-xs font-semibold text-theme-on-surface">{{ $scopeLabel }}</native:text>
+                    </native:row>
+                </native:row>
+
+                <native:column class="w-full gap-1">
+                    <native:text class="text-2xl font-extrabold text-theme-on-surface">{{ $name }}</native:text>
+                    <native:text class="text-xs text-theme-on-surface-variant">{{ $subtitleText }}</native:text>
+                </native:column>
+
                 @if ($pilotError !== '')
-                    <native:hs-error-state :title="__('app.list_detail.edit_item')" :message="$pilotError" />
+                    <native:hs-status-banner tone="error" :message="$pilotError" />
                 @endif
 
                 <native:hs-search-bar
                     :value="$pilotSearch"
-                    :placeholder="__('app.list_detail.search_placeholder')"
+                    :placeholder="$isHouseholdList ? __('app.list_detail.add_placeholder') : __('app.list_detail.add_personal_placeholder')"
+                    icon="plus"
                     :loading="$pilotSearching"
                     @value-changed="onSearch"
                     @cleared="clearSearch"
@@ -80,47 +99,91 @@
                         icon="shopping-basket"
                     />
                 @else
-                    @foreach (array_chunk($pending, 3) as $row)
-                        <row class="w-full gap-2 items-start">
-                            @foreach ($row as $item)
-                                @php
-                                    $qtyValue = $item['quantity'] !== null
-                                        ? rtrim(rtrim(number_format((float) $item['quantity'], 2, '.', ''), '0'), '.')
-                                        : '';
-                                    $qtyLabel = trim($qtyValue.' '.($item['unit'] ?? ''));
-                                    $imageSource = $item['image_url'] ?? $item['icon_url'] ?? '';
-                                    $tileColor = '';
-                                    foreach ($categories as $category) {
-                                        if (($item['category_id'] ?? null) === $category['id'] && ($category['color'] ?? '') !== '') {
-                                            $tileColor = $category['color'];
-                                            break;
-                                        }
+                    <native:hs-segmented-tabs
+                        :options="[
+                            ['id' => 'grid', 'label' => __('app.list_detail.view_grid'), 'icon' => 'layout-grid'],
+                            ['id' => 'list', 'label' => __('app.list_detail.view_list'), 'icon' => 'list'],
+                        ]"
+                        :value="$viewMode"
+                        @value-changed="setViewMode"
+                    />
+
+                    @if ($viewMode === 'list')
+                        @foreach ($pending as $item)
+                            @php
+                                $qtyValue = $item['quantity'] !== null
+                                    ? rtrim(rtrim(number_format((float) $item['quantity'], 2, '.', ''), '0'), '.')
+                                    : '';
+                                $qtyLabel = trim($qtyValue.' '.($item['unit'] ?? ''));
+                                $imageSource = $item['image_url'] ?? $item['icon_url'] ?? '';
+                                $tileColor = '';
+                                foreach ($categories as $category) {
+                                    if (($item['category_id'] ?? null) === $category['id'] && ($category['color'] ?? '') !== '') {
+                                        $tileColor = $category['color'];
+                                        break;
                                     }
-                                @endphp
-                                <native:hs-product-tile
-                                    key="product-{{ $item['id'] }}"
-                                    :item-id="$item['id']"
-                                    :title="$item['name']"
-                                    :quantity-label="$qtyLabel"
-                                    icon=""
-                                    :image-source="$imageSource"
-                                    :category-color="$tileColor"
-                                    :checked="$item['checked']"
-                                    :failed="$item['failed']"
-                                    @toggle-requested="toggle"
-                                    @edit-requested="openItem"
-                                />
-                            @endforeach
-                            @for ($filler = count($row); $filler < 3; $filler++)
-                                <column class="flex-1"></column>
-                            @endfor
-                        </row>
-                    @endforeach
+                                }
+                            @endphp
+                            <native:hs-product-row
+                                key="row-{{ $item['id'] }}"
+                                :item-id="$item['id']"
+                                :title="$item['name']"
+                                :quantity-label="$qtyLabel"
+                                :icon="$tileIcons[$item['id']] ?? ''"
+                                :image-source="$imageSource"
+                                :category-color="$tileColor"
+                                :checked="$item['checked']"
+                                :failed="$item['failed']"
+                                @toggle-requested="toggle"
+                                @edit-requested="openItem"
+                            />
+                        @endforeach
+                    @else
+                        @foreach (array_chunk($pending, 3) as $row)
+                            <row class="w-full gap-2 items-start">
+                                @foreach ($row as $item)
+                                    @php
+                                        $qtyValue = $item['quantity'] !== null
+                                            ? rtrim(rtrim(number_format((float) $item['quantity'], 2, '.', ''), '0'), '.')
+                                            : '';
+                                        $qtyLabel = trim($qtyValue.' '.($item['unit'] ?? ''));
+                                        $imageSource = $item['image_url'] ?? $item['icon_url'] ?? '';
+                                        $tileColor = '';
+                                        foreach ($categories as $category) {
+                                            if (($item['category_id'] ?? null) === $category['id'] && ($category['color'] ?? '') !== '') {
+                                                $tileColor = $category['color'];
+                                                break;
+                                            }
+                                        }
+                                    @endphp
+                                    <native:hs-product-tile
+                                        key="product-{{ $item['id'] }}"
+                                        :item-id="$item['id']"
+                                        :title="$item['name']"
+                                        :quantity-label="$qtyLabel"
+                                        :icon="$tileIcons[$item['id']] ?? ''"
+                                        :image-source="$imageSource"
+                                        :category-color="$tileColor"
+                                        :checked="$item['checked']"
+                                        :failed="$item['failed']"
+                                        @toggle-requested="toggle"
+                                        @edit-requested="openItem"
+                                    />
+                                @endforeach
+                                @for ($filler = count($row); $filler < 3; $filler++)
+                                    <column class="flex-1"></column>
+                                @endfor
+                            </row>
+                        @endforeach
+                    @endif
                 @endif
 
-                {{-- Recientes: sólo productos que NO están ya en la lista --}}
+                {{-- Usados recientemente: sólo productos que NO están ya en la lista --}}
                 @if (count($recentVisible) > 0 && trim((string) $search) === '')
-                    <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.picker.recent') }}</native:text>
+                    <native:row class="w-full row items-end justify-between gap-2">
+                        <native:text class="text-base font-bold text-theme-on-surface">{{ __('app.picker.recent') }}</native:text>
+                        <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.list_detail.tap_to_add') }}</native:text>
+                    </native:row>
                     @foreach (array_chunk($recentVisible, 3) as $row)
                         <row class="w-full gap-2 items-start">
                             @foreach ($row as $product)
@@ -129,9 +192,8 @@
                                         key="recent-{{ $product['id'] }}"
                                         :product-id="$product['id']"
                                         :title="$product['name']"
-                                        icon=""
-                                        :image-source="$product['icon_url'] ?? ''"
-                                        :category-color="$product['color'] ?? ''"
+                                        :icon="$this->lucideNameForIcon($product['icon'] ?? null)"
+                                        :image-source="($product['icon_url'] ?? '') !== '' ? '' : ''"
                                         @add-requested="addProductById"
                                     />
                                 </column>
@@ -145,48 +207,53 @@
 
                 {{-- Categorías (catálogo para añadir productos) --}}
                 @if (count($categories) > 0 && trim((string) $search) === '')
-                    <native:text class="text-xs font-semibold uppercase text-theme-on-surface-variant">{{ __('app.list_detail.categories') }}</native:text>
-                    @foreach ($categories as $category)
-                        <column class="w-full gap-2">
-                            <native:hs-category-header
-                                key="cat-{{ $category['id'] }}"
-                                :category-id="$category['id']"
-                                :title="$category['name']"
-                                :count="count($category['products'] ?? [])"
-                                :expanded="$category['open']"
-                                :tint="$category['color'] ?? ''"
-                                @toggle-requested="toggleCategory"
-                            />
-                            @if ($category['open'])
-                                @if (count($category['products'] ?? []) === 0 && ! ($category['loaded'] ?? false))
-                                    <native:hs-loading-state :label="__('app.common.loading')" />
-                                @elseif (count($category['products'] ?? []) === 0)
-                                    <native:text class="text-center text-xs text-theme-on-surface-variant">{{ __('app.list_detail.category_empty') }}</native:text>
-                                @else
-                                    @foreach (array_chunk($category['products'], 3) as $row)
-                                        <row class="w-full gap-2 items-start">
-                                            @foreach ($row as $product)
-                                                <column class="flex-1">
-                                                    <native:hs-recent-product-chip
-                                                        key="cat-{{ $category['id'] }}-{{ $product['id'] }}"
-                                                        :product-id="$product['id']"
-                                                        :title="$product['name']"
-                                                        icon=""
-                                                        :image-source="$product['icon_url'] ?? ''"
-                                                        :category-color="$product['color'] ?? ''"
-                                                        @add-requested="addProductById"
-                                                    />
-                                                </column>
+                    <native:row class="w-full row items-end justify-between gap-2">
+                        <native:text class="text-base font-bold text-theme-on-surface">{{ __('app.list_detail.categories') }}</native:text>
+                        <native:text class="text-xs text-theme-on-surface-variant">{{ __('app.list_detail.tap_to_add') }}</native:text>
+                    </native:row>
+                    <native:column class="w-full gap-1 rounded-lg border border-theme-outline-variant bg-theme-surface p-2">
+                        @foreach ($categories as $category)
+                            <column class="w-full gap-2">
+                                <native:hs-category-header
+                                    key="cat-{{ $category['id'] }}"
+                                    :category-id="$category['id']"
+                                    :title="$category['name']"
+                                    :count="count($category['products'] ?? [])"
+                                    :expanded="$category['open']"
+                                    :tint="$category['color'] ?? ''"
+                                    @toggle-requested="toggleCategory"
+                                />
+                                @if ($category['open'])
+                                    <native:column class="w-full rounded-md bg-theme-background p-2">
+                                        @if (count($category['products'] ?? []) === 0 && ! ($category['loaded'] ?? false))
+                                            <native:hs-loading-state :label="__('app.common.loading')" />
+                                        @elseif (count($category['products'] ?? []) === 0)
+                                            <native:text class="text-center text-xs text-theme-on-surface-variant">{{ __('app.list_detail.category_empty') }}</native:text>
+                                        @else
+                                            @foreach (array_chunk($category['products'], 3) as $row)
+                                                <row class="w-full gap-2 items-start">
+                                                    @foreach ($row as $product)
+                                                        <column class="flex-1">
+                                                            <native:hs-recent-product-chip
+                                                                key="cat-{{ $category['id'] }}-{{ $product['id'] }}"
+                                                                :product-id="$product['id']"
+                                                                :title="$product['name']"
+                                                                :icon="$this->lucideNameForIcon($product['icon'] ?? null)"
+                                                                @add-requested="addProductById"
+                                                            />
+                                                        </column>
+                                                    @endforeach
+                                                    @for ($filler = count($row); $filler < 3; $filler++)
+                                                        <column class="flex-1"></column>
+                                                    @endfor
+                                                </row>
                                             @endforeach
-                                            @for ($filler = count($row); $filler < 3; $filler++)
-                                                <column class="flex-1"></column>
-                                            @endfor
-                                        </row>
-                                    @endforeach
+                                        @endif
+                                    </native:column>
                                 @endif
-                            @endif
-                        </column>
-                    @endforeach
+                            </column>
+                        @endforeach
+                    </native:column>
                 @endif
             @endif
         </column>
@@ -221,5 +288,6 @@
         'iconNames' => $iconNames,
         'selectedIconName' => $selectedIconName,
         'selectedCategoryColor' => $selectedCategoryColor,
+        'quantityDisplay' => $quantityDisplay,
     ])
 </native:column>

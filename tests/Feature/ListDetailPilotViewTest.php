@@ -264,7 +264,8 @@ class ListDetailPilotViewTest extends TestCase
         $component->assertSet('itemTab', 'config');
         $component->assertSee(__('app.list_detail.category'));
         $component->assertSee(__('app.list_detail.no_category'));
-        $component->assertSee(__('app.list_detail.change_icon'));
+        $component->assertSee(__('app.lists.icon'));
+        $component->assertSee(__('app.list_detail.icon_search'));
     }
 
     public function test_pilot_toast_dismisses_after_three_seconds_or_on_close(): void
@@ -300,5 +301,24 @@ class ListDetailPilotViewTest extends TestCase
         }
 
         return false;
+    }
+
+    public function test_view_mode_switch_and_combined_quantity_field(): void
+    {
+        config()->set('homeside-ui.pilot.list_detail', true);
+        $this->connect();
+        Http::fake($this->catalogFakes());
+
+        $component = Native::test(ListDetail::class, ['list' => 'list-1']);
+        $component->call('setViewMode', 'list');
+        $component->assertSet('viewMode', 'list');
+
+        $component->call('openItem', 'item-1');
+        $component->call('setQuantityText', '6 ud');
+        $component->assertSet('draftQuantity', '6');
+        $component->assertSet('draftUnit', 'ud');
+        $component->call('setQuantityText', '1,5');
+        $component->assertSet('draftQuantity', '1.5');
+        $component->assertSet('draftUnit', '');
     }
 }

@@ -309,6 +309,52 @@ return [
     ],
 
     'lists' => [
+
+        'mis_listas' => 'My lists',
+
+        'subtitle' => 'Personal lists and lists shared with your homes.',
+
+        'count' => '{1} :count list|[2,*] :count lists',
+
+        'filter_all' => 'All',
+
+        'filter_home' => 'Household',
+
+        'filter_personal' => 'Personal',
+
+        'open' => 'Open list',
+
+        'edit' => 'Edit list',
+
+        'delete' => 'Delete list',
+
+        'pending_count' => '{1} :count pending|[2,*] :count pending',
+
+        'scope_home' => 'Home',
+
+        'only_you' => 'Just for you',
+
+        'delete_title' => 'Delete list?',
+
+        'delete_body' => 'The list «:name» and all its pending products will be deleted.',
+
+        'edit_title' => 'Edit list',
+
+        'new_title' => 'Create new list',
+
+        'cover_optional' => 'Optional cover photo',
+
+        'cover_change' => 'Change photo',
+
+        'cover_remove' => 'Remove',
+
+        'icon' => 'Icon',
+
+        'name' => 'Name',
+
+        'create' => 'Create',
+
+        'no_pending' => 'Nothing pending',
         'title' => 'Lists',
         'search' => 'Search a list',
         'new' => 'New list',
@@ -329,9 +375,11 @@ return [
     ],
 
     'list_create' => [
+
+        'household_scope' => 'Household: :name',
         'title' => 'New list',
         'name' => 'List name',
-        'name_placeholder' => 'Weekly shopping',
+        'name_placeholder' => 'e.g. Friday shopping',
         'scope' => 'Who is it for?',
         'personal' => 'Just for me',
         'personal_hint' => 'Private list, nobody else sees it.',
@@ -341,6 +389,28 @@ return [
     ],
 
     'list_detail' => [
+
+        'add_placeholder' => 'Add product (e.g. Pine nuts 30 g)…',
+
+        'add_personal_placeholder' => 'Add to this personal list…',
+
+        'tap_to_add' => 'Tap to add',
+
+        'view_grid' => 'Grid',
+
+        'view_list' => 'List',
+
+        'to_buy' => ':count to buy',
+
+        'hold_to_edit' => 'Hold to edit',
+
+        'scope_home_label' => 'Home',
+
+        'scope_personal_label' => 'Personal',
+
+        'quantity_placeholder' => 'e.g. 6 ud',
+
+        'remove_photo' => 'Remove',
 
         'edit_product' => 'Edit product',
 
@@ -370,7 +440,7 @@ return [
         'unit' => 'Unit',
         'unit_placeholder' => 'kg, unit, l',
         'note' => 'Note',
-        'note_placeholder' => 'No salt, store brand…',
+        'note_placeholder' => 'Brand, size or preference…',
         'save' => 'Save',
         'remove' => 'Remove from list',
         'delete_list' => 'Delete list',
