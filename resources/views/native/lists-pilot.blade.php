@@ -84,7 +84,7 @@
                             key="list-{{ $list['id'] }}"
                             :list-id="$list['id']"
                             :title="$list['name']"
-                            :subtitle="($list['cover'] ?? '') !== '' ? $this->listScopeLabel($list) : $this->listSubtitle($list)"
+                            :subtitle="$this->listSubtitle($list)"
                             :scope-label="$this->listScopeLabel($list)"
                             :pending-label="($list['cover'] ?? '') !== '' ? $this->listPendingLabel($list) : ''"
                             :cover-source="$list['cover'] ?? ''"

@@ -159,6 +159,8 @@ final class ListCreate extends NativeComponent
         $this->busy = false;
 
         if (is_array($created) && is_string($created['id'] ?? null) && $created['id'] !== '') {
+            $coverFailed = false;
+
             if ($this->cover !== '') {
                 $path = str_starts_with($this->cover, 'file://') ? substr($this->cover, 7) : $this->cover;
 
@@ -172,12 +174,20 @@ final class ListCreate extends NativeComponent
                             $householdId,
                         );
                     } catch (HomesideException) {
-                        // La lista ya existe: si falla la portada, se conserva el archivo local.
+                        // La lista ya existe: si falla la portada, se conserva local
+                        // para que el usuario no pierda la foto que eligió.
+                        $coverFailed = true;
                     }
                 }
             }
 
-            ListPreferences::put($created['id'], ['icon' => $this->icon]);
+            $prefs = ['icon' => $this->icon];
+
+            if ($coverFailed && $this->cover !== '') {
+                $prefs['cover'] = $this->cover;
+            }
+
+            ListPreferences::put($created['id'], $prefs);
 
             $mirror = array_filter([
                 'id' => $created['id'],

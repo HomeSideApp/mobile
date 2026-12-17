@@ -450,15 +450,31 @@ final class Lists extends NativeComponent
             }
         }
 
+        if ($this->menuRemoveCover || $this->menuCoverFile !== '') {
+            // La portada local vieja deja de mostrarse: manda el servidor (o
+            // queda sin portada). ListPreferences::put poda el archivo local.
+            ListPreferences::put($this->menuListId, ['cover' => '']);
+        }
+
         if (is_array($updated)) {
             $existing = app(LocalStore::class)->find(LocalStore::LISTS, $this->menuListId) ?? ['id' => $this->menuListId];
-            $merged = array_merge($existing, array_filter([
-                'name' => $updated['name'] ?? $name,
-                'description' => $updated['description'] ?? null,
-                'icon' => $updated['icon'] ?? $this->menuListIcon,
-                'cover_image_url' => $updated['cover_image_url'] ?? null,
-                'updated_at' => $updated['updated_at'] ?? now()->toIso8601String(),
-            ], static fn ($value): bool => $value !== null));
+            $merged = $existing;
+            $merged['id'] = $this->menuListId;
+
+            foreach (['name', 'description', 'icon', 'cover_image_url', 'updated_at'] as $key) {
+                if (array_key_exists($key, $updated)) {
+                    $merged[$key] = $updated[$key];
+                }
+            }
+
+            $merged['name'] = $updated['name'] ?? $name;
+            $merged['icon'] = $updated['icon'] ?? $this->menuListIcon;
+            $merged['updated_at'] = $updated['updated_at'] ?? now()->toIso8601String();
+
+            if ($this->menuRemoveCover && ! array_key_exists('cover_image_url', $updated)) {
+                $merged['cover_image_url'] = null;
+            }
+
             app(LocalStore::class)->put(LocalStore::LISTS, $merged);
         }
 

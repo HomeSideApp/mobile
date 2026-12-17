@@ -143,4 +143,83 @@ final class FinalListasRegressionTest extends TestCase
         self::assertCount(1, $pending);
         self::assertStringContainsString('Solo para ti · 1 pendiente', $pending[0]);
     }
+
+    public function test_cover_card_subtitle_shows_creator_and_relative_date(): void
+    {
+        config()->set('homeside-ui.pilot.all', false);
+        config()->set('homeside-ui.pilot.screens', ['lists']);
+        $this->connect();
+        Http::fake([
+            '*/api/v1/sync/changes*' => Http::response(['data' => [
+                'cursor' => 'c1', 'has_more' => false,
+                'changes' => ['lists' => [], 'list_items' => []],
+                'deleted' => ['lists' => [], 'list_items' => [], 'economy_transactions' => []],
+            ]]),
+            '*/api/v1/me' => Http::response(['data' => $this->me(['active_household_id' => null])]),
+            '*/api/v1/households' => Http::response(['data' => []]),
+            '*/api/v1/lists*' => Http::response(['data' => []]),
+        ]);
+
+        $store = app(LocalStore::class);
+        $store->put(LocalStore::LISTS, [
+            'id' => 'list-2', 'name' => 'Compra', 'household_id' => null,
+            'creator_name' => 'Ana', 'updated_at' => now()->toIso8601String(),
+        ]);
+        ListPreferences::put('list-2', ['cover' => 'file:///tmp/c.jpg']);
+
+        $screen = Native::test(Lists::class);
+        $texts = [];
+        $this->texts($screen->tree(), $texts);
+
+        self::assertTrue(
+            collect($texts)->contains(fn (string $t): bool => str_contains($t, 'Ana')),
+            'cover card must show creator/relative date subtitle',
+        );
+    }
+
+    public function test_removing_legacy_local_cover_clears_pref(): void
+    {
+        $this->connect();
+        config()->set('homeside-ui.pilot.all', false);
+        config()->set('homeside-ui.pilot.screens', ['lists']);
+        Http::fake([
+            '*/api/v1/me' => Http::response(['data' => $this->me(['active_household_id' => null])]),
+            '*/api/v1/households' => Http::response(['data' => []]),
+            '*/api/v1/lists*' => Http::response(['data' => [
+                ['id' => 'list-1', 'name' => 'Compra', 'household_id' => null],
+            ]]),
+        ]);
+
+        ListPreferences::put('list-1', ['cover' => 'file:///tmp/legacy.jpg']);
+
+        $component = Native::test(Lists::class)->tap('edit-list-1');
+        $component->call('removeListCover')->call('renameList');
+
+        self::assertSame('', ListPreferences::cover('list-1'));
+    }
+
+    public function test_list_create_upload_failure_keeps_local_cover(): void
+    {
+        $this->connect();
+        config()->set('homeside-ui.pilot.all', false);
+        config()->set('homeside-ui.pilot.screens', ['lists']);
+        Http::fake([
+            '*/api/v1/lists' => Http::response(['data' => ['id' => 'new-1', 'name' => 'Nueva', 'icon' => 'home']], 201),
+            '*/api/v1/lists/new-1' => Http::response(['message' => 'error'], 500),
+        ]);
+
+        $directory = storage_path('app/list-covers');
+        @mkdir($directory, 0777, true);
+        $path = $directory.'/test-cover.jpg';
+        file_put_contents($path, 'x');
+
+        try {
+            $component = Native::test(\App\NativeComponents\ListCreate::class);
+            $component->set('name', 'Nueva')->set('cover', 'file://'.$path)->call('save');
+
+            self::assertNotSame('', \App\Support\ListPreferences::cover('new-1'), 'failed cover upload must keep the local cover');
+        } finally {
+            @unlink($path);
+        }
+    }
 }
