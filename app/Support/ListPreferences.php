@@ -42,16 +42,44 @@ final class ListPreferences
     /** @param array<string, mixed> $prefs */
     public static function put(string $listId, array $prefs): void
     {
-        $merged = array_merge(self::get($listId), $prefs);
+        $current = self::get($listId);
+        $merged = array_merge($current, $prefs);
         $merged['id'] = $listId;
         $merged['updated_at'] = now()->toIso8601String();
+
+        $oldCover = is_string($current['cover'] ?? null) ? $current['cover'] : '';
+        $newCover = is_string($merged['cover'] ?? null) ? $merged['cover'] : '';
+
+        if ($oldCover !== $newCover) {
+            self::pruneCover($oldCover);
+        }
 
         app(LocalStore::class)->put(self::ENTITY, $merged);
     }
 
     public static function forget(string $listId): void
     {
+        $current = self::get($listId);
+
+        if (is_string($current['cover'] ?? null)) {
+            self::pruneCover($current['cover']);
+        }
+
         app(LocalStore::class)->remove(self::ENTITY, $listId);
+    }
+
+    private static function pruneCover(string $cover): void
+    {
+        if (! str_starts_with($cover, 'file://')) {
+            return;
+        }
+
+        $path = substr($cover, 7);
+        $dir = storage_path('app/list-covers');
+
+        if (str_starts_with($path, $dir) && is_file($path)) {
+            @unlink($path);
+        }
     }
 
     /** @param array<string, mixed> $list */

@@ -195,7 +195,6 @@
                                         :product-id="$product['id']"
                                         :title="$product['name']"
                                         :icon="$this->lucideNameForIcon($product['icon'] ?? null)"
-                                        :image-source="($product['icon_url'] ?? '') !== '' ? '' : ''"
                                         @add-requested="addProductById"
                                     />
                                 </column>
