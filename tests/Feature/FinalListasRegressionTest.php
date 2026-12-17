@@ -6,6 +6,7 @@ use App\NativeComponents\Lists;
 use App\Services\Offline\LocalStore;
 use App\Support\ListPreferences;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Native\Mobile\Testing\Native;
 use Tests\Concerns\InteractsWithHomeside;
@@ -75,5 +76,71 @@ final class FinalListasRegressionTest extends TestCase
 
         self::assertSame([], ListPreferences::all());
         self::assertSame('home', ListPreferences::icon('l1', ['household_id' => 'h1']));
+    }
+
+    public function test_prune_cover_rejects_paths_outside_list_covers(): void
+    {
+        $dir = storage_path('app/list-covers');
+        $siblingDir = storage_path('app/list-covers-sibling');
+        $otherDir = storage_path('app/verifier-outside');
+        File::ensureDirectoryExists($dir);
+        File::ensureDirectoryExists($siblingDir);
+        File::ensureDirectoryExists($otherDir);
+
+        $sibling = $siblingDir.'/victim.jpg';
+        $victim = $otherDir.'/victim2.jpg';
+        file_put_contents($sibling, 's');
+        file_put_contents($victim, 't');
+
+        try {
+            ListPreferences::put('e', ['cover' => 'file://'.$sibling]);
+            ListPreferences::forget('e');
+            self::assertFileExists($sibling, 'a sibling prefix directory must never be pruned');
+
+            ListPreferences::put('f', ['cover' => 'file://'.$dir.'/../verifier-outside/victim2.jpg']);
+            ListPreferences::forget('f');
+            self::assertFileExists($victim, 'path traversal outside list-covers must never be pruned');
+
+            $inside = $dir.'/inside.jpg';
+            file_put_contents($inside, 'i');
+            ListPreferences::put('g', ['cover' => 'file://'.$inside]);
+            ListPreferences::forget('g');
+            self::assertFileDoesNotExist($inside, 'a cover inside list-covers is pruned');
+        } finally {
+            @unlink($sibling);
+            @unlink($victim);
+            @rmdir($siblingDir);
+            @rmdir($otherDir);
+            @rmdir($dir);
+        }
+    }
+
+    public function test_non_cover_card_keeps_pending_in_subtitle_only(): void
+    {
+        config()->set('homeside-ui.pilot.all', false);
+        config()->set('homeside-ui.pilot.screens', ['lists']);
+        $this->connect();
+        Http::fake([
+            '*/api/v1/sync/changes*' => Http::response(['data' => [
+                'cursor' => 'c1', 'has_more' => false,
+                'changes' => ['lists' => [], 'list_items' => []],
+                'deleted' => ['lists' => [], 'list_items' => [], 'economy_transactions' => []],
+            ]]),
+            '*/api/v1/me' => Http::response(['data' => $this->me(['active_household_id' => null])]),
+            '*/api/v1/households' => Http::response(['data' => []]),
+            '*/api/v1/lists*' => Http::response(['data' => []]),
+        ]);
+
+        $store = app(LocalStore::class);
+        $store->put(LocalStore::LISTS, ['id' => 'list-2', 'name' => 'Compra', 'household_id' => null]);
+        $store->put(LocalStore::LIST_ITEMS, ['id' => 'i2', 'list_id' => 'list-2', 'is_checked' => false, 'product_id' => 'p2']);
+
+        $screen = Native::test(Lists::class);
+        $texts = [];
+        $this->texts($screen->tree(), $texts);
+        $pending = array_values(array_filter($texts, fn (string $t): bool => str_contains($t, '1 pendiente')));
+
+        self::assertCount(1, $pending);
+        self::assertStringContainsString('Solo para ti · 1 pendiente', $pending[0]);
     }
 }

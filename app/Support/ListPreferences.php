@@ -74,12 +74,21 @@ final class ListPreferences
             return;
         }
 
-        $path = substr($cover, 7);
-        $dir = storage_path('app/list-covers');
+        // Contención real: se resuelven `..` y symlinks antes de comparar y el
+        // archivo tiene que estar dentro de list-covers (nunca un hermano con
+        // prefijo parecido ni un directorio padre).
+        $dir = realpath(storage_path('app/list-covers'));
+        $real = realpath(substr($cover, 7));
 
-        if (str_starts_with($path, $dir) && is_file($path)) {
-            @unlink($path);
+        if ($dir === false || $real === false || ! is_file($real)) {
+            return;
         }
+
+        if ($real !== $dir && ! str_starts_with($real, $dir.DIRECTORY_SEPARATOR)) {
+            return;
+        }
+
+        @unlink($real);
     }
 
     /** @param array<string, mixed> $list */
