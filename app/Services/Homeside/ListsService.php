@@ -48,11 +48,54 @@ final class ListsService
     /**
      * @return array<string, mixed>
      */
-    public function create(string $name, ?string $householdId = null): array
+    public function create(string $name, ?string $householdId = null, array $extra = []): array
     {
-        return Session::data($this->session->client()->post($this->path($householdId), [
-            'name' => trim($name),
-        ]));
+        $payload = array_merge(array_filter([
+            'description' => isset($extra['description']) ? (string) $extra['description'] : null,
+            'icon' => isset($extra['icon']) ? (string) $extra['icon'] : null,
+        ], static fn ($value): bool => $value !== null), ['name' => trim($name)]);
+
+        return Session::data($this->session->client()->post($this->path($householdId), $payload));
+    }
+
+    /**
+     * Actualiza nombre, descripción, ícono y/o portada (remove_cover) de la lista.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function updateList(string $listId, array $payload, ?string $householdId = null): array
+    {
+        return Session::data($this->session->client()->put($this->path($householdId, $listId), $payload));
+    }
+
+    /**
+     * Sube la portada de una lista (multipart con spoof de PUT).
+     *
+     * @return array<string, mixed>
+     */
+    public function uploadListCover(
+        string $listId,
+        string $contents,
+        string $filename,
+        string $name,
+        ?string $householdId = null,
+    ): array {
+        return Session::data($this->session->client()->uploadFile(
+            $this->path($householdId, $listId),
+            'cover_image',
+            $contents,
+            $filename,
+            ['_method' => 'PUT', 'name' => trim($name)],
+        ));
+    }
+
+    /**
+     * Descarga la portada de una lista (GET autenticado).
+     */
+    public function downloadListCover(string $listId, ?string $householdId = null): string
+    {
+        return $this->session->client()->download($this->path($householdId, $listId).'/cover');
     }
 
     /**

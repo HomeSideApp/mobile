@@ -59,6 +59,7 @@
                 <native:hs-search-bar
                     :value="$search"
                     :placeholder="__('app.lists.search')"
+                    :compact="true"
                     @submitted="onSearch"
                 />
 

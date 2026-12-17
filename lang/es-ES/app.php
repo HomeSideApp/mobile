@@ -312,6 +312,10 @@ return [
 
     'lists' => [
 
+        'today' => 'Hoy',
+
+        'yesterday' => 'Ayer',
+
         'mis_listas' => 'Mis listas',
 
         'subtitle' => 'Listas personales y compartidas con tus hogares.',

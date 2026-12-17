@@ -54,11 +54,13 @@ final class ListsMenuTest extends TestCase
 
         $component = Native::test(Lists::class)->tap('edit-list-1');
         $component->set('renameDraft', 'Compra del sábado');
+        $component->call('setMenuIcon', 'tent-tree');
         $component->call('renameList');
 
         Http::assertSent(fn ($request): bool => $request->method() === 'PUT'
             && str_contains($request->url(), '/api/v1/lists/list-1')
-            && $request['name'] === 'Compra del sábado');
+            && $request['name'] === 'Compra del sábado'
+            && $request['icon'] === 'tent-tree');
         $component->assertSet('listMenuOpen', false);
     }
 
@@ -99,5 +101,32 @@ final class ListsMenuTest extends TestCase
 
         self::assertSame('tent-tree', \App\Support\ListPreferences::icon('list-1', []));
         self::assertSame('tent-tree', \App\Support\ListPreferences::icon('list-1', ['household_id' => 'h1']));
+    }
+
+    public function test_server_list_details_drive_icon_descripcion_and_pending_count(): void
+    {
+        config()->set('homeside-ui.pilot.all', false);
+        config()->set('homeside-ui.pilot.screens', ['lists']);
+        $this->connect();
+        Http::fake([
+            '*/api/v1/me' => Http::response(['data' => $this->me(['active_household_id' => null])]),
+            '*/api/v1/households' => Http::response(['data' => []]),
+            '*/api/v1/lists*' => Http::response(['data' => [
+                [
+                    'id' => 'list-9',
+                    'name' => 'Barbacoa y desayunos',
+                    'description' => 'Fin de semana',
+                    'icon' => 'tent-tree',
+                    'pending_items_count' => 4,
+                    'household_id' => null,
+                    'creator_name' => 'Ana',
+                ],
+            ]]),
+        ]);
+
+        Native::test(Lists::class)
+            ->assertSee('Barbacoa y desayunos')
+            ->assertSee('Fin de semana · 4 pendientes')
+            ->assertSet('listFilter', 'all');
     }
 }

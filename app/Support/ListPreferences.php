@@ -110,6 +110,25 @@ final class ListPreferences
         return is_string($cover) ? $cover : '';
     }
 
+    public static function serverCoverPath(string $listId): string
+    {
+        return storage_path('app/list-covers/server-'.$listId.'.webp');
+    }
+
+    public static function writeServerCover(string $listId, string $bytes): string
+    {
+        $path = self::serverCoverPath($listId);
+
+        try {
+            File::ensureDirectoryExists(dirname($path));
+            file_put_contents($path, $bytes);
+        } catch (\Throwable) {
+            return '';
+        }
+
+        return 'file://'.$path;
+    }
+
     public static function pickCover(): bool
     {
         return (new GalleryPicker)->pickImage();

@@ -6,6 +6,7 @@ use App\Exceptions\HomesideException;
 use App\Services\Homeside\HouseholdsService;
 use App\Services\Homeside\ListsService;
 use App\Services\Settings\LocaleService;
+use App\Services\Offline\LocalStore;
 use App\Support\ListPreferences;
 use Illuminate\View\View;
 use Native\Mobile\Attributes\On;
@@ -143,8 +144,11 @@ final class ListCreate extends NativeComponent
 
         $this->busy = true;
 
+        $service = new ListsService;
+        $name = trim($this->name);
+
         try {
-            $created = (new ListsService)->create($this->name, $householdId);
+            $created = $service->create($name, $householdId, ['icon' => $this->icon]);
         } catch (HomesideException $exception) {
             $this->error = $exception->getMessage();
             $this->busy = false;
@@ -155,10 +159,36 @@ final class ListCreate extends NativeComponent
         $this->busy = false;
 
         if (is_array($created) && is_string($created['id'] ?? null) && $created['id'] !== '') {
-            ListPreferences::put($created['id'], [
-                'icon' => $this->icon,
-                'cover' => $this->cover,
-            ]);
+            if ($this->cover !== '') {
+                $path = str_starts_with($this->cover, 'file://') ? substr($this->cover, 7) : $this->cover;
+
+                if (is_file($path)) {
+                    try {
+                        $created = $service->uploadListCover(
+                            $created['id'],
+                            (string) file_get_contents($path),
+                            'cover.'.(pathinfo($path, PATHINFO_EXTENSION) ?: 'jpg'),
+                            $name,
+                            $householdId,
+                        );
+                    } catch (HomesideException) {
+                        // La lista ya existe: si falla la portada, se conserva el archivo local.
+                    }
+                }
+            }
+
+            ListPreferences::put($created['id'], ['icon' => $this->icon]);
+
+            $mirror = array_filter([
+                'id' => $created['id'],
+                'name' => $created['name'] ?? $name,
+                'description' => $created['description'] ?? null,
+                'icon' => $created['icon'] ?? $this->icon,
+                'cover_image_url' => $created['cover_image_url'] ?? null,
+                'household_id' => $created['household_id'] ?? $householdId,
+                'updated_at' => $created['updated_at'] ?? now()->toIso8601String(),
+            ], static fn ($value): bool => $value !== null);
+            app(LocalStore::class)->put(LocalStore::LISTS, $mirror);
         }
 
         $this->name = '';

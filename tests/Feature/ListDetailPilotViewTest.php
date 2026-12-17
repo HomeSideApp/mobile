@@ -157,6 +157,9 @@ class ListDetailPilotViewTest extends TestCase
         Native::test(ListDetail::class, ['list' => 'list-1'])
             ->tap('product-1');
 
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/api/v1/products/recent')
+            && str_contains($request->url(), 'exclude_list_id=list-1'));
+
         $entry = OutboxEntry::query()->where('entity', 'list_items')->where('op', 'post')->first();
         self::assertNotNull($entry, 'tapping a recent chip must enqueue a POST for the new item');
         self::assertSame('/v1/lists/list-1/items', $entry->path);

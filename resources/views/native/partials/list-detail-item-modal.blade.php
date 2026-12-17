@@ -63,7 +63,7 @@
 
                     <native:row class="w-full row items-center justify-between gap-2">
                         <native:text class="text-sm font-semibold text-theme-on-surface">{{ __('app.lists.icon') }}</native:text>
-                        <native:text class="text-xs text-theme-on-surface-variant">{{ trans_choice('app.list_detail.icons_count', count($iconNames), ['count' => count($iconNames)]) }}</native:text>
+                        <native:text class="text-xs text-theme-on-surface-variant">{{ trans_choice('app.list_detail.icons_count', count($serverIcons), ['count' => count($serverIcons)]) }}</native:text>
                     </native:row>
 
                     <native:hs-field
@@ -73,13 +73,23 @@
                         @value-changed="setIconSearch"
                     />
 
-                    <native:hs-icon-picker
-                        key="item-icon-picker"
-                        :icons="$iconNames"
-                        :selected="$selectedIconName"
-                        :columns="6"
-                        @selected="selectPilotIcon"
-                    />
+                    @foreach (array_chunk($serverIcons, 6) as $iconRow)
+                        <row class="w-full row items-center gap-2">
+                            @foreach ($iconRow as $icon)
+                                <native:pressable
+                                    key="icon-{{ $icon['name'] }}"
+                                    ref="icon-{{ $icon['name'] }}"
+                                    @press="selectIcon({{ json_encode($icon['name']) }})"
+                                    class="flex-1 h-10 items-center justify-center rounded-md border {{ $draftIcon === $icon['name'] ? 'border-theme-primary bg-theme-primary' : 'border-theme-outline-variant bg-theme-secondary' }}"
+                                >
+                                    <native:image :src="$icon['url']" alt="{{ $icon['name'] }}" fit="contain" class="w-6 h-6" />
+                                </native:pressable>
+                            @endforeach
+                            @for ($filler = count($iconRow); $filler < 6; $filler++)
+                                <column class="flex-1"></column>
+                            @endfor
+                        </row>
+                    @endforeach
 
                     <native:hs-button
                         :label="__('app.list_detail.remove')"

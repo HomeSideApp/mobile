@@ -310,6 +310,10 @@ return [
 
     'lists' => [
 
+        'today' => 'Today',
+
+        'yesterday' => 'Yesterday',
+
         'mis_listas' => 'My lists',
 
         'subtitle' => 'Personal lists and lists shared with your homes.',

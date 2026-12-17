@@ -318,7 +318,7 @@ final class ListDetail extends NativeComponent
 
         try {
             $categories = $catalog->categories();
-            $recent = $catalog->recent(24, $this->householdId);
+            $recent = $catalog->recent(24, $this->householdId, $this->listId);
 
             // Se guarda lo que acabamos de ver: sin red, esto es lo único que
             // permite seguir agregando productos.
@@ -1829,18 +1829,10 @@ final class ListDetail extends NativeComponent
         if (\App\Support\UiPilot::enabled('list_detail')) {
             $this->syncPilotToast();
 
-            $tileIcons = [];
-
-            foreach ($this->pending as $item) {
-                $tileIcons[(string) $item['id']] = $this->lucideNameForIcon(is_string($item['icon'] ?? null) ? $item['icon'] : null);
-            }
-
             return view('native.list-detail-pilot', [
                 'recentVisible' => $this->visibleRecent(),
-                'iconNames' => $this->pilotIconNames(),
-                'selectedIconName' => $this->pilotSelectedIcon(),
+                'serverIcons' => $this->filteredIcons(),
                 'selectedCategoryColor' => $this->selectedCategoryColor(),
-                'tileIcons' => $tileIcons,
                 'scopeLabel' => $this->scopeLabelText(),
                 'scopeIcon' => $this->scopeIconName(),
                 'subtitleText' => $this->subtitleText(),

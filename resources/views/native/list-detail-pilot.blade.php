@@ -41,6 +41,7 @@
                     :value="$pilotSearch"
                     :placeholder="$isHouseholdList ? __('app.list_detail.add_placeholder') : __('app.list_detail.add_personal_placeholder')"
                     icon="plus"
+                    :compact="true"
                     :loading="$pilotSearching"
                     @value-changed="onSearch"
                     @cleared="clearSearch"
@@ -131,7 +132,7 @@
                                 :item-id="$item['id']"
                                 :title="$item['name']"
                                 :quantity-label="$qtyLabel"
-                                :icon="$tileIcons[$item['id']] ?? ''"
+                                :icon="''"
                                 :image-source="$imageSource"
                                 :category-color="$tileColor"
                                 :checked="$item['checked']"
@@ -163,7 +164,7 @@
                                         :item-id="$item['id']"
                                         :title="$item['name']"
                                         :quantity-label="$qtyLabel"
-                                        :icon="$tileIcons[$item['id']] ?? ''"
+                                        :icon="''"
                                         :image-source="$imageSource"
                                         :category-color="$tileColor"
                                         :checked="$item['checked']"
@@ -239,7 +240,8 @@
                                                                 key="cat-{{ $category['id'] }}-{{ $product['id'] }}"
                                                                 :product-id="$product['id']"
                                                                 :title="$product['name']"
-                                                                :icon="$this->lucideNameForIcon($product['icon'] ?? null)"
+                                                                :icon="''"
+                                                                :image-source="$product['icon_url'] ?? ''"
                                                                 @add-requested="addProductById"
                                                             />
                                                         </column>
@@ -286,8 +288,7 @@
     @endif
 
     @include('native.partials.list-detail-item-modal', [
-        'iconNames' => $iconNames,
-        'selectedIconName' => $selectedIconName,
+        'serverIcons' => $serverIcons,
         'selectedCategoryColor' => $selectedCategoryColor,
         'quantityDisplay' => $quantityDisplay,
     ])
