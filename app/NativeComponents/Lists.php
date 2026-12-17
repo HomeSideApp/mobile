@@ -323,8 +323,11 @@ final class Lists extends NativeComponent
     public function listSubtitle(array $list): string
     {
         $pending = $this->listPendingLabel($list);
+        $scope = (bool) ($list['is_household'] ?? false)
+            ? $this->listScopeLabel($list)
+            : __('app.lists.only_you');
 
-        return $this->listScopeLabel($list).' · '.($pending !== '' ? $pending : __('app.lists.no_pending'));
+        return $scope.' · '.($pending !== '' ? $pending : __('app.lists.no_pending'));
     }
 
     public function setRenameDraft(?string $value = null): void

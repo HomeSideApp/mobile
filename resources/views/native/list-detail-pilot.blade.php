@@ -16,9 +16,11 @@
                 <native:hs-loading-state :label="__('app.list_detail.loading')" />
             @else
                 <native:row class="w-full row items-center justify-between gap-2">
-                    <native:pressable class="row items-center gap-1 rounded-full border border-theme-outline-variant bg-theme-surface px-3 py-2" @press="back">
-                        <native:hs-icon name="arrow-left" size="14" tint="on-surface" />
-                        <native:text class="text-xs font-semibold text-theme-on-surface">{{ __('app.lists.mis_listas') }}</native:text>
+                    <native:pressable class="rounded-full border border-theme-outline-variant bg-theme-surface px-3 py-2" @press="back">
+                        <native:row class="row items-center gap-1">
+                            <native:hs-icon name="arrow-left" size="14" tint="on-surface" />
+                            <native:text class="text-xs font-semibold text-theme-on-surface">{{ __('app.lists.mis_listas') }}</native:text>
+                        </native:row>
                     </native:pressable>
                     <native:row class="row items-center gap-1 rounded-full border border-theme-outline-variant bg-theme-surface px-3 py-2">
                         <native:hs-icon name="{{ $scopeIcon }}" size="12" tint="on-surface-variant" />

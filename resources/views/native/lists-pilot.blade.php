@@ -22,10 +22,12 @@
             @else
                 <native:row class="w-full row items-center justify-between gap-2">
                     @if ($activeHouseholdName !== null)
-                        <native:pressable class="row items-center gap-2 rounded-md border border-theme-outline-variant bg-theme-surface px-3 py-2" @press="openHouseholds">
-                            <native:column class="w-2 h-2 rounded-full bg-theme-primary"></native:column>
-                            <native:text class="text-sm font-semibold text-theme-on-surface">{{ $activeHouseholdName }}</native:text>
-                            <native:hs-icon name="chevron-down" size="14" tint="on-surface-variant" />
+                        <native:pressable class="rounded-md border border-theme-outline-variant bg-theme-surface px-3 py-2" @press="openHouseholds">
+                            <native:row class="row items-center gap-2">
+                                <native:column class="w-2 h-2 rounded-full bg-theme-primary"></native:column>
+                                <native:text class="text-sm font-semibold text-theme-on-surface">{{ $activeHouseholdName }}</native:text>
+                                <native:hs-icon name="chevron-down" size="14" tint="on-surface-variant" />
+                            </native:row>
                         </native:pressable>
                     @else
                         <native:column></native:column>
@@ -83,7 +85,7 @@
                             :title="$list['name']"
                             :subtitle="$this->listSubtitle($list)"
                             :scope-label="$this->listScopeLabel($list)"
-                            :pending-label="$this->listPendingLabel($list)"
+                            :pending-label="($list['cover'] ?? '') !== '' ? $this->listPendingLabel($list) : ''"
                             :cover-source="$list['cover'] ?? ''"
                             :icon="$list['icon'] ?? 'shopping-basket'"
                             :scope-icon="$list['is_household'] ? 'home' : 'lock'"
