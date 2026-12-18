@@ -183,6 +183,22 @@ final class House extends NativeComponent
         $this->invitationCount = count($this->invitations);
     }
 
+    /** Pilot glue: hs-field emits the new value. */
+    public function onInviteEmailField(?string $value = null): void
+    {
+        $this->inviteEmail = (string) $value;
+    }
+
+    /** Pilot glue: hs-invitation-row emits (invitationId, action). */
+    public function onInvitationAction(string $invitationId, string $action): void
+    {
+        if ($action === 'accept') {
+            $this->acceptInvitation($invitationId);
+        } elseif ($action === 'decline') {
+            $this->declineInvitation($invitationId);
+        }
+    }
+
     public function acceptInvitation(string $invitationId): void
     {
         $this->respondToInvitation(fn (HouseholdsService $service) => $service->acceptInvitation($invitationId));
@@ -401,6 +417,10 @@ final class House extends NativeComponent
 
     public function render(): View
     {
+        if (\App\Support\UiPilot::enabled('house')) {
+            return view('native.house-pilot');
+        }
+
         return view('native.house');
     }
 }

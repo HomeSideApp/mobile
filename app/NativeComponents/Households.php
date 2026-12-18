@@ -101,6 +101,10 @@ final class Households extends NativeComponent
 
     public function render(): View
     {
+        if (\App\Support\UiPilot::enabled('households')) {
+            return view('native.households-pilot');
+        }
+
         return view('native.households');
     }
 }

@@ -48,6 +48,10 @@ class ListCreateScopeTest extends TestCase
 
     public function test_pressing_the_personal_card_switches_the_scope(): void
     {
+        if (\App\Support\UiPilot::enabled('list_create')) {
+            $this->markTestSkipped('pilot uses the Ámbito select instead of the legacy scope cards');
+        }
+
         $this->connect();
         $this->fakeScreen(['active_household_id' => 'household-1']);
 

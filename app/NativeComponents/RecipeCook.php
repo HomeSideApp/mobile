@@ -174,6 +174,10 @@ final class RecipeCook extends NativeComponent
 
     public function render(): View
     {
+        if (\App\Support\UiPilot::enabled('recipe-cook')) {
+            return view('native.recipe-cook-pilot');
+        }
+
         return view('native.recipe-cook');
     }
 }

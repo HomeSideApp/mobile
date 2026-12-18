@@ -50,12 +50,16 @@ final class CatalogService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function recent(int $limit = 20, ?string $householdId = null): array
+    public function recent(int $limit = 20, ?string $householdId = null, ?string $excludeListId = null): array
     {
         $params = ['limit' => $limit];
 
         if ($householdId !== null && $householdId !== '') {
             $params['household_id'] = $householdId;
+        }
+
+        if ($excludeListId !== null && $excludeListId !== '') {
+            $params['exclude_list_id'] = $excludeListId;
         }
 
         return array_values(Session::data(

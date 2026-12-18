@@ -110,6 +110,10 @@ class LocaleTest extends TestCase
 
     public function test_the_profile_offers_a_native_select_with_both_languages(): void
     {
+        if (\App\Support\UiPilot::enabled('profile')) {
+            $this->markTestSkipped('the pilot composes hs-select-field instead of a bare native select');
+        }
+
         config(['nativephp.version_code' => 50]);
         Http::fake(['*/releases/*/latest.json' => Http::response('', 404)]);
 

@@ -234,6 +234,25 @@ final class Expenses extends NativeComponent
         };
     }
 
+    /** Pilot glue: hs-segmented-tabs emits the option label. */
+    public function onScopeTab(?string $value = null): void
+    {
+        $this->useScope($value === __('app.expenses.scope_home') ? 'home' : 'personal');
+    }
+
+    /** Pilot glue: hs-segmented-tabs emits the option label. */
+    public function onRangeTab(?string $value = null): void
+    {
+        $map = [
+            __('app.expenses.range_month') => 'month',
+            __('app.expenses.range_last') => 'last',
+            __('app.expenses.range_year') => 'year',
+            __('app.expenses.range_all') => 'all',
+        ];
+
+        $this->useRange($map[$value] ?? 'month');
+    }
+
     public function useRange(string $range): void
     {
         if (! in_array($range, ['month', 'last', 'year', 'all'], true)) {
@@ -281,6 +300,10 @@ final class Expenses extends NativeComponent
 
     public function render(): View
     {
+        if (\App\Support\UiPilot::enabled('expenses')) {
+            return view('native.expenses-pilot');
+        }
+
         return view('native.expenses');
     }
 }

@@ -236,6 +236,10 @@ final class Recipes extends NativeComponent
 
     public function render(): View
     {
+        if (\App\Support\UiPilot::enabled('recipes')) {
+            return view('native.recipes-pilot');
+        }
+
         return view('native.recipes');
     }
 }

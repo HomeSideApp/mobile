@@ -46,6 +46,8 @@ class NativeServiceProvider extends ServiceProvider
             ShareServiceProvider::class,
             NetworkServiceProvider::class,
             ImageCropperServiceProvider::class,
+            \HomeSide\NativeUi\HomeSideUiServiceProvider::class,
+        
 
         ];
     }
