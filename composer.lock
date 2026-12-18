@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c9220230eb00d4f446b1c164135804dc",
+    "content-hash": "511d886e30471019ba6753b4527f9f2f",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1493,8 +1493,14 @@
             "version": "dev-develop",
             "source": {
                 "type": "git",
-                "url": "/home/developer/nativephp-ui",
-                "reference": "632ca5a942edfecfc43c409f30663630b0748aca"
+                "url": "https://github.com/HomeSideApp/nativephp-ui.git",
+                "reference": "7985b5fc56c5d0b7d12d112e69cb6f41ffd62f6f"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/HomeSideApp/nativephp-ui/zipball/7985b5fc56c5d0b7d12d112e69cb6f41ffd62f6f",
+                "reference": "7985b5fc56c5d0b7d12d112e69cb6f41ffd62f6f",
+                "shasum": ""
             },
             "require": {
                 "illuminate/support": "^13.0",
@@ -1507,7 +1513,6 @@
                 "laravel/pint": "^1.27",
                 "phpunit/phpunit": "^12.5"
             },
-            "default-branch": true,
             "type": "nativephp-plugin",
             "extra": {
                 "laravel": {
@@ -1559,7 +1564,11 @@
                 "nativephp",
                 "ui"
             ],
-            "time": "2026-12-17T20:12:20+00:00"
+            "support": {
+                "source": "https://github.com/HomeSideApp/nativephp-ui/tree/develop",
+                "issues": "https://github.com/HomeSideApp/nativephp-ui/issues"
+            },
+            "time": "2026-12-17T21:46:32+00:00"
         },
         {
             "name": "homeside/recipe-formats",

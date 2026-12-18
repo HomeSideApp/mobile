@@ -119,7 +119,7 @@
         {
             "name": "homeside-ui",
             "type": "vcs",
-            "url": "/home/developer/nativephp-ui"
+            "url": "https://github.com/HomeSideApp/nativephp-ui.git"
         }
     ]
 }
